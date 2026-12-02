@@ -12,6 +12,8 @@ import json
 import operator
 import os
 import re
+import secrets
+import subprocess
 import sys
 from pathlib import Path
 
@@ -40,6 +42,7 @@ CHECK_KINDS = ["computed", "source", "observable", "none"]
 COMMANDS = ["check", "learn", "keep", "review"]
 DEFAULT_GAPS = [2, 7, 21, 60]
 REQUIRED = ["idea", "quality", "technique", "question", "answer", "rule", "source", "check"]
+SYNCED = ["subjects", "log.jsonl", "PROGRESS.md", "config.json"]
 
 
 class Problem(Exception):
@@ -47,7 +50,7 @@ class Problem(Exception):
 
 
 def home():
-    return Path(os.environ.get("GRASP_HOME") or Path.home() / "grasp")
+    return Path(os.environ.get("GRASP_HOME") or Path.home() / "grasp-record")
 
 
 def today():
@@ -56,7 +59,9 @@ def today():
 
 
 def slug(text):
-    out = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    """A file-safe name. C, C++ and C# must stay three different subjects."""
+    spelled = text.lower().replace("+", " plus ").replace("#", " sharp ")
+    out = re.sub(r"-+", "-", "".join(char if char.isalnum() else "-" for char in spelled)).strip("-")
     if not out:
         raise Problem(f"cannot make a name from {text!r}")
     return out
@@ -64,21 +69,31 @@ def slug(text):
 
 def ensure_home():
     root = home()
+    if (root / "skills" / "grasp" / "SKILL.md").exists():
+        raise Problem(f"{root} holds the skill's own source. Set GRASP_HOME to a different folder for your record.")
     (root / "subjects").mkdir(parents=True, exist_ok=True)
-    config = root / "config.json"
-    if not config.exists():
-        config.write_text(json.dumps({"version": 1, "gaps_days": DEFAULT_GAPS}, indent=2) + "\n")
+    if not (root / "config.json").exists():
+        write_config({"version": 1, "gaps_days": DEFAULT_GAPS})
     log = root / "log.jsonl"
     if not log.exists():
         log.write_text("")
     return root
 
 
-def gaps():
+def read_config():
     try:
-        found = json.loads((home() / "config.json").read_text()).get("gaps_days")
+        found = json.loads((home() / "config.json").read_text())
     except (OSError, ValueError):
-        found = None
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def write_config(config):
+    (home() / "config.json").write_text(json.dumps(config, indent=2) + "\n")
+
+
+def gaps():
+    found = read_config().get("gaps_days")
     if isinstance(found, list) and found and all(isinstance(g, int) and g > 0 for g in found):
         return found
     return DEFAULT_GAPS
@@ -126,6 +141,13 @@ def attempts():
     return [row for row in log_rows() if row.get("type") == "attempt"]
 
 
+def subject_names():
+    names = {}
+    for item in all_items().values():
+        names[item["subject"]] = item.get("subject_name") or item["subject"]
+    return names
+
+
 # Arithmetic only: an answer key that claims a number has to survive being
 # worked out by something other than the agent that wrote it.
 _BINARY = {
@@ -168,6 +190,16 @@ def same_number(left, right):
     return abs(float(left) - float(right)) <= 1e-9 * max(1.0, abs(float(left)), abs(float(right)))
 
 
+def numbers_in(text):
+    found = []
+    for token in re.findall(r"\d[\d,]*(?:\.\d+)?", text):
+        try:
+            found.append(float(token.replace(",", "")))
+        except ValueError:
+            pass
+    return found
+
+
 def item_problems(item):
     found = []
     for field in REQUIRED:
@@ -176,6 +208,15 @@ def item_problems(item):
             found.append(f"missing {field}")
     if found:
         return found
+    for field in REQUIRED[:-1]:
+        if not isinstance(item[field], str):
+            found.append(f"{field} must be text")
+    if found:
+        return found
+    try:
+        slug(item["idea"])
+    except Problem as error:
+        found.append(str(error))
     if item["quality"] not in QUALITIES:
         if item["quality"] in DERIVED:
             found.append(f"{item['quality']} is read from the log, never tagged on an item")
@@ -196,13 +237,17 @@ def item_problems(item):
                 value = work_out(check["expr"])
                 if not same_number(value, check["expect"]):
                     found.append(f"computed check failed: {check['expr']} is {value}, the item expects {check['expect']}")
+                # The check has to be about the answer the learner will be told, not a number beside it.
+                elif not any(same_number(value, number) for number in numbers_in(item["answer"])):
+                    found.append(f"the answer text does not state the computed value {check['expect']}")
             except Problem as error:
                 found.append(str(error))
             except (TypeError, ValueError):
                 found.append("expect must be a number")
     elif kind == "source":
-        if not str(check.get("url", "")).startswith(("http://", "https://")) or not str(check.get("quote", "")).strip():
-            found.append("a source check needs url and the quote that supports the answer")
+        where = check.get("where") or check.get("url")
+        if not str(where or "").strip() or not str(check.get("quote", "")).strip():
+            found.append("a source check needs where (a link, a file path, or 'note from the learner') and the quote that supports the answer")
     elif kind == "observable":
         if not str(check.get("how", "")).strip():
             found.append("an observable check needs how: what the learner can do to see the answer for themselves")
@@ -213,14 +258,27 @@ def idea_key(row):
     return (row["subject"], row["idea"])
 
 
+def met_dates():
+    """The day the learner first met each idea outside a test: material they read and asked to keep."""
+    met = {}
+    for item in all_items().values():
+        if item.get("met"):
+            key = (item["subject"], item["idea"])
+            met[key] = min(met.get(key, item["met"]), item["met"])
+    return met
+
+
 def idea_states(rows=None):
     """Per idea: last attempt date, streak of passes after a delay, next due date."""
     states = {}
     ladder = gaps()
     for row in rows if rows is not None else attempts():
         state = states.setdefault(idea_key(row), {"last": None, "streak": 0, "items": [], "attempts": 0})
-        if row.get("delayed"):
-            state["streak"] = state["streak"] + 1 if row["result"] == "got" else 0
+        # Any miss resets the gap; only a pass after a delay earns a longer one.
+        if row["result"] == "missed":
+            state["streak"] = 0
+        elif row.get("delayed"):
+            state["streak"] += 1
         state["last"] = row["date"]
         state["attempts"] += 1
         if row["item"] not in state["items"]:
@@ -229,24 +287,21 @@ def idea_states(rows=None):
     for state in states.values():
         gap = ladder[min(state["streak"], len(ladder) - 1)]
         state["due"] = (dt.date.fromisoformat(state["last"]) + dt.timedelta(days=gap)).isoformat()
-    # An idea that was saved but never attempted is first tested one gap after it was saved.
-    for item in all_items().values():
-        key = (item["subject"], item["idea"])
-        if key in states:
-            continue
-        first = (dt.date.fromisoformat(item["created"]) + dt.timedelta(days=ladder[0])).isoformat()
-        states[key] = {"last": None, "streak": 0, "items": [], "attempts": 0, "last_item": None, "due": first}
+    # An idea the learner read and kept, but has not been tested on, is first tested one gap later.
+    # A question that was only prepared and never asked is not scheduled: they never met it.
+    for key, met in met_dates().items():
+        if key not in states:
+            first = (dt.date.fromisoformat(met) + dt.timedelta(days=ladder[0])).isoformat()
+            states[key] = {"last": None, "streak": 0, "items": [], "attempts": 0, "last_item": None, "due": first}
     return states
 
 
 def is_delayed(item, rows):
-    """A test counts as delayed when the idea was last met on an earlier day.
-
-    Meeting it means an attempt, or for a saved idea with no attempt, the day it was saved.
-    """
-    earlier = [row for row in rows if idea_key(row) == (item["subject"], item["idea"])]
-    last_met = earlier[-1]["date"] if earlier else item["created"]
-    return last_met < today().isoformat()
+    """A test counts as delayed when the learner last met the idea on an earlier day."""
+    key = (item["subject"], item["idea"])
+    earlier = [row for row in rows if idea_key(row) == key]
+    last_met = earlier[-1]["date"] if earlier else met_dates().get(key)
+    return bool(last_met) and last_met < today().isoformat()
 
 
 def session_row(session):
@@ -269,11 +324,11 @@ def cmd_start(args):
     ensure_home()
     if not args.subject and args.command != "review":
         raise Problem(f"{args.command} needs a subject")
-    subject = slug(args.subject or "review")
+    name = (args.subject or "review").strip()
     stamp = dt.datetime.now().strftime("%H%M%S")
-    session = f"{today().isoformat()}-{stamp}-{args.command}"
-    row = {"type": "session", "session": session, "command": args.command, "subject": subject,
-           "date": today().isoformat()}
+    session = f"{today().isoformat()}-{stamp}-{args.command}-{secrets.token_hex(2)}"
+    row = {"type": "session", "session": session, "command": args.command, "subject": slug(name),
+           "subject_name": name, "date": today().isoformat()}
     if args.target:
         row["target"] = args.target
     append_jsonl(home() / "log.jsonl", row)
@@ -282,7 +337,8 @@ def cmd_start(args):
 
 def cmd_add(args):
     ensure_home()
-    subject = slug(args.subject)
+    name = args.subject.strip()
+    subject = slug(name)
     text = Path(args.file).read_text() if args.file else sys.stdin.read()
     incoming = []
     for number, line in enumerate(text.splitlines(), 1):
@@ -302,14 +358,20 @@ def cmd_add(args):
         raise Problem("no items given; send one JSON object per line")
     path = items_path(subject)
     path.parent.mkdir(parents=True, exist_ok=True)
-    count = len(read_jsonl(path))
+    taken = [int(match.group(1)) for match in (re.search(r"-(\d+)$", str(row.get("id", ""))) for row in read_jsonl(path)) if match]
+    count = max(taken, default=0)
     for item in incoming:
         count += 1
-        item["idea"] = slug(item["idea"])
-        row = {"id": f"{subject}-{count}", "subject": subject, "created": today().isoformat()}
+        row = {"id": f"{subject}-{count}", "subject": subject, "subject_name": name, "created": today().isoformat()}
+        if args.met:
+            row["met"] = today().isoformat()
         row.update({key: item[key] for key in REQUIRED})
+        row["idea"] = slug(item["idea"])
         append_jsonl(path, row)
         print(f"{row['id']}  {row['quality']}  {row['idea']}")
+    if args.met:
+        first = today() + dt.timedelta(days=gaps()[0])
+        print(f"first test: {nice_date(first.isoformat())}")
 
 
 def cmd_record(args):
@@ -318,6 +380,9 @@ def cmd_record(args):
     item = all_items().get(args.item)
     if not item:
         raise Problem(f"no item {args.item!r}; add it first with: grasp.py add <subject>")
+    if session["command"] != "review" and item["subject"] != session["subject"]:
+        raise Problem(f"item {item['id']} belongs to {item['subject']}, but this session is on {session['subject']}")
+    kind = item["check"]["kind"]
     rows = attempts()
     row = {
         "type": "attempt",
@@ -331,7 +396,8 @@ def cmd_record(args):
         "result": args.result,
         "sure": args.sure == "yes",
         "delayed": is_delayed(item, rows),
-        "checked": item["check"]["kind"] != "none",
+        # An observable check only counts once the learner has actually looked.
+        "checked": kind in ("computed", "source") or (kind == "observable" and args.observed),
     }
     if args.note:
         row["note"] = args.note
@@ -350,7 +416,7 @@ def card_text(session):
     sure = sum(row["sure"] for row in rows)
     sure_wrong = sum(row["sure"] and row["result"] == "missed" for row in rows)
     unsure_right = sum((not row["sure"]) and row["result"] == "got" for row in rows)
-    title = info["subject"].replace("-", " ")
+    title = info.get("subject_name") or info["subject"]
     head = f"{info['command']} · {nice_date(info['date'])}"
     lines = [f"{title}{' ' * max(2, 58 - len(title) - len(head))}{head}", ""]
     if info.get("target"):
@@ -415,16 +481,21 @@ def due_list(include_all=False):
     return out
 
 
+def next_due():
+    later = [state["due"] for state in idea_states().values() if state["due"] > today().isoformat()]
+    return min(later) if later else None
+
+
 def cmd_due(args):
     ensure_home()
     rows = due_list(include_all=args.all)
     if args.json:
-        print(json.dumps(rows, indent=2))
+        print(json.dumps({"today": today().isoformat(), "due": rows, "next_due": next_due()}, indent=2))
         return
     if not rows:
-        states = idea_states()
-        if states:
-            print(f"Nothing is due today. Next test: {nice_date(min(state['due'] for state in states.values()))}.")
+        later = next_due()
+        if later:
+            print(f"Nothing is due today. Next test: {nice_date(later)}.")
         else:
             print("Nothing recorded yet. Start with: check <something you think you know>")
         return
@@ -440,10 +511,11 @@ def progress_text():
     if not states:
         lines.append("Nothing recorded yet.")
         return "\n".join(lines) + "\n"
+    names = subject_names()
     for subject in sorted({key[0] for key in states}):
         mine = [row for row in rows if row["subject"] == subject]
         waiting = sum(1 for key, state in states.items() if key[0] == subject and not state["attempts"])
-        lines += [f"## {subject.replace('-', ' ')}", "", "| Quality | Last 5 attempts | Latest |", "|---|---|---|"]
+        lines += [f"## {names.get(subject, subject)}", "", "| Quality | Last 5 attempts | Latest |", "|---|---|---|"]
         for quality in QUALITIES:
             tagged = [row for row in mine if row["quality"] == quality]
             if not tagged:
@@ -458,14 +530,14 @@ def progress_text():
                          f"{'got it' if delayed[-1]['result'] == 'got' else 'missed'} on {delayed[-1]['date']} |")
         else:
             lines.append("| retention | not tested: needs a delay | |")
-        sure = [row for row in mine if row["sure"]]
-        unsure = [row for row in mine if not row["sure"]]
         lines.append("")
         if waiting:
             lines.append(f"{waiting} saved idea{'s' if waiting != 1 else ''} waiting for a first test.")
         if mine:
-            lines += [f"When you were sure: right {sum(r['result'] == 'got' for r in sure)} of {len(sure)}. "
-                          f"When you were not sure: right {sum(r['result'] == 'got' for r in unsure)} of {len(unsure)}."]
+            sure = [row for row in mine if row["sure"]]
+            unsure = [row for row in mine if not row["sure"]]
+            lines.append(f"When you were sure: right {sum(r['result'] == 'got' for r in sure)} of {len(sure)}. "
+                         f"When you were not sure: right {sum(r['result'] == 'got' for r in unsure)} of {len(unsure)}.")
         unchecked = sum(not row.get("checked") for row in mine)
         if unchecked:
             lines.append(f"{unchecked} of {len(mine)} results rest on an answer key with no independent check.")
@@ -498,6 +570,8 @@ def cmd_validate(args):
     sessions = set()
     for number, row in enumerate(log_rows(), 1):
         if row.get("type") == "session":
+            if row.get("session") in sessions:
+                found.append(f"log line {number}: session id {row.get('session')!r} used twice")
             sessions.add(row.get("session"))
         elif row.get("type") == "attempt":
             if row.get("item") not in items:
@@ -514,10 +588,49 @@ def cmd_validate(args):
     print(f"ok: {len(items)} items, {len(attempts())} attempts")
 
 
+def git(*args):
+    done = subprocess.run(["git", "-C", str(home()), *args], capture_output=True, text=True)
+    if done.returncode != 0:
+        raise Problem(f"git {' '.join(args)} failed: {done.stderr.strip() or done.stdout.strip()}")
+    return done.stdout.strip()
+
+
+def cmd_sync(args):
+    """Push the record, and only to the one remote the learner agreed to."""
+    ensure_home()
+    config = read_config()
+    if args.disable:
+        config.pop("sync", None)
+        write_config(config)
+        print("sync is off")
+        return
+    if args.enable:
+        if not (home() / ".git").exists():
+            raise Problem(f"{home()} is not a git repository yet")
+        config["sync"] = {"remote": git("remote", "get-url", "origin")}
+        write_config(config)
+        print(f"sync is on, to {config['sync']['remote']}")
+        return
+    saved = (config.get("sync") or {}).get("remote")
+    if not saved:
+        print("sync is off; nothing was pushed")
+        return
+    current = git("remote", "get-url", "origin")
+    if current != saved:
+        raise Problem(f"this folder now points at {current}, not the agreed {saved}. Nothing was pushed.")
+    # Named paths only: the record folder may hold files that are not part of the record.
+    present = [name for name in SYNCED if (home() / name).exists()]
+    git("add", "--", *present)
+    if git("status", "--porcelain", "--", *present):
+        git("commit", "-m", f"Learning record, {today().isoformat()}", "--", *present)
+    git("push", "origin", "HEAD")
+    print(f"pushed to {saved}")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="grasp.py", description="The record keeper for the grasp skill.")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("home", help="create the learning folder if needed and print its path").set_defaults(run=cmd_home)
+    sub.add_parser("home", help="create the record folder if needed and print its path").set_defaults(run=cmd_home)
     start = sub.add_parser("start", help="open a session and print its id")
     start.add_argument("command", choices=COMMANDS)
     start.add_argument("subject", nargs="?", help="what is being learned; a review may leave it out")
@@ -526,6 +639,7 @@ def main(argv=None):
     add = sub.add_parser("add", help="check and store practice items, one JSON object per line on stdin")
     add.add_argument("subject")
     add.add_argument("--file")
+    add.add_argument("--met", action="store_true", help="the learner has read this material today and asked to keep it")
     add.set_defaults(run=cmd_add)
     record = sub.add_parser("record", help="record one attempt")
     record.add_argument("session")
@@ -533,6 +647,7 @@ def main(argv=None):
     record.add_argument("result", choices=["got", "missed"])
     record.add_argument("--sure", choices=["yes", "no"], required=True)
     record.add_argument("--note")
+    record.add_argument("--observed", action="store_true", help="the learner carried out the item's observable check")
     record.set_defaults(run=cmd_record)
     card = sub.add_parser("card", help="print the result card for a session")
     card.add_argument("session")
@@ -543,6 +658,10 @@ def main(argv=None):
     due.set_defaults(run=cmd_due)
     sub.add_parser("progress", help="rebuild and print the progress page").set_defaults(run=cmd_progress)
     sub.add_parser("validate", help="check every item and the log").set_defaults(run=cmd_validate)
+    sync = sub.add_parser("sync", help="push the record to the agreed private repository, if sync is on")
+    sync.add_argument("--enable", action="store_true", help="turn sync on, to this folder's current origin")
+    sync.add_argument("--disable", action="store_true")
+    sync.set_defaults(run=cmd_sync)
     args = parser.parse_args(argv)
     try:
         return args.run(args) or 0

@@ -24,7 +24,7 @@ def item(idea, quality, **changes):
     return row
 
 
-class GraspTest(unittest.TestCase):
+class Base(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.TemporaryDirectory()
         self.addCleanup(self.home.cleanup)
@@ -37,19 +37,28 @@ class GraspTest(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
         return done
 
-    def add(self, *items, ok=True):
-        return self.run_cli("add", "compound interest", stdin="\n".join(json.dumps(i) for i in items), ok=ok)
+    def add(self, *items, ok=True, subject="compound interest", met=False):
+        args = ["add", subject] + (["--met"] if met else [])
+        return self.run_cli(*args, stdin="\n".join(json.dumps(i) for i in items), ok=ok)
 
-    def session(self, command="check"):
-        return self.run_cli("start", command, "compound interest").stdout.strip()
+    def session(self, command="check", subject="compound interest"):
+        return self.run_cli("start", command, subject).stdout.strip()
 
+    def record(self, session, number, result, sure="yes", *more, ok=True):
+        return self.run_cli("record", session, f"compound-interest-{number}", result, "--sure", sure, *more, ok=ok)
+
+    def items_file(self, subject="compound-interest"):
+        return Path(self.home.name) / "subjects" / subject / "items.jsonl"
+
+
+class GraspTest(Base):
     def test_first_check_gives_a_card_and_a_later_date(self):
         self.add(item("growth on growth", "understanding"), item("monthly versus yearly", "application"),
                  item("monthly versus yearly", "judgment"))
         session = self.session()
-        self.run_cli("record", session, "compound-interest-1", "got", "--sure", "yes", "--note", "1,210")
-        self.run_cli("record", session, "compound-interest-2", "missed", "--sure", "yes")
-        self.run_cli("record", session, "compound-interest-3", "got", "--sure", "no")
+        self.record(session, 1, "got", "yes", "--note", "1,210")
+        self.record(session, 2, "missed")
+        self.record(session, 3, "got", "no")
         card = self.run_cli("card", session).stdout
         self.assertIn("you were sure of   2 of 3", card)
         self.assertIn("you got            2 of 3", card)
@@ -63,85 +72,198 @@ class GraspTest(unittest.TestCase):
     def test_a_pass_after_a_delay_widens_the_gap_and_a_miss_resets_it(self):
         self.add(item("growth on growth", "understanding"), item("growth on growth", "application"))
         first = self.session()
-        self.run_cli("record", first, "compound-interest-1", "got", "--sure", "yes")
+        self.record(first, 1, "got")
         self.day = "2026-12-05"
         due = json.loads(self.run_cli("due", "--json").stdout)
-        self.assertEqual([row["idea"] for row in due], ["growth-on-growth"])
-        self.assertEqual(due[0]["unused_items"], ["compound-interest-2"])
+        self.assertEqual([row["idea"] for row in due["due"]], ["growth-on-growth"])
+        self.assertEqual(due["due"][0]["unused_items"], ["compound-interest-2"])
         second = self.session("review")
-        out = self.run_cli("record", second, "compound-interest-2", "got", "--sure", "yes").stdout
-        self.assertIn("2026-12-12", out)
+        self.assertIn("2026-12-12", self.record(second, 2, "got").stdout)
         self.assertNotIn("not tested today: retention", self.run_cli("card", second).stdout)
         self.day = "2026-12-12"
         third = self.session("review")
-        out = self.run_cli("record", third, "compound-interest-1", "missed", "--sure", "yes").stdout
-        self.assertIn("2026-12-14", out)
+        self.assertIn("2026-12-14", self.record(third, 1, "missed").stdout)
         progress = self.run_cli("progress").stdout
         self.assertIn("| retention | 1 of 2 after a delay |", progress)
         self.assertIn("When you were sure: right 2 of 3.", progress)
 
+    def test_a_miss_on_the_same_day_as_a_delayed_pass_takes_the_longer_gap_back(self):
+        self.add(item("growth on growth", "understanding"))
+        self.record(self.session(), 1, "got")
+        self.day = "2026-12-05"
+        review = self.session("review")
+        self.assertIn("2026-12-12", self.record(review, 1, "got").stdout)
+        self.assertIn("2026-12-07", self.record(review, 1, "missed").stdout)
+
     def test_practice_on_the_same_day_is_not_a_delayed_test(self):
         self.add(item("growth on growth", "understanding"))
         session = self.session("learn")
-        self.run_cli("record", session, "compound-interest-1", "missed", "--sure", "no")
-        self.run_cli("record", session, "compound-interest-1", "got", "--sure", "yes")
+        self.record(session, 1, "missed", "no")
+        self.record(session, 1, "got")
         self.assertIn("| retention | not tested: needs a delay |", self.run_cli("progress").stdout)
+
+    def test_a_question_that_was_prepared_but_never_asked_earns_no_retention(self):
+        self.add(item("growth on growth", "understanding"), item("rule of 72", "recall", technique="retrieval"))
+        self.record(self.session(), 1, "got")
+        self.day = "2026-12-05"
+        due = json.loads(self.run_cli("due", "--json").stdout)
+        self.assertEqual([row["idea"] for row in due["due"]], ["growth-on-growth"])
+        review = self.session("review")
+        self.record(review, 2, "got")
+        self.assertIn("| retention | not tested: needs a delay |", self.run_cli("progress").stdout)
+
+    def test_material_the_learner_kept_comes_due_after_the_first_gap(self):
+        out = self.add(item("rule of 72", "recall", technique="retrieval"), met=True).stdout
+        self.assertIn("first test: 5 Dec 2026", out)
+        early = json.loads(self.run_cli("due", "--json").stdout)
+        self.assertEqual(early["due"], [])
+        self.assertEqual(early["next_due"], "2026-12-05")
+        self.assertIn("1 saved idea waiting for a first test.", self.run_cli("progress").stdout)
+        self.day = "2026-12-05"
+        due = json.loads(self.run_cli("due", "--json").stdout)
+        self.assertEqual(due["due"][0]["unused_items"], ["compound-interest-1"])
+        self.assertIn("2026-12-12", self.record(self.session("review"), 1, "got", "no").stdout)
+        self.assertIn("| retention | 1 of 1 after a delay |", self.run_cli("progress").stdout)
+
+    def test_the_target_is_kept_and_shown_on_the_card(self):
+        self.add(item("growth on growth", "understanding"))
+        session = self.run_cli("start", "check", "compound interest", "--target", "compare two loan offers").stdout.strip()
+        self.record(session, 1, "got")
+        card = self.run_cli("card", session).stdout
+        self.assertIn("target: compare two loan offers", card)
+        self.assertIn("To take it, say: review", card)
 
     def test_an_item_without_a_rule_is_refused_and_nothing_is_stored(self):
         done = self.add(item("growth on growth", "understanding"), item("x", "understanding", rule=" "), ok=False)
         self.assertEqual(done.returncode, 2)
         self.assertIn("missing rule", done.stderr)
-        self.assertFalse((Path(self.home.name) / "subjects" / "compound-interest" / "items.jsonl").exists())
+        self.assertFalse(self.items_file().exists())
+
+    def test_a_batch_with_an_unusable_idea_name_stores_nothing(self):
+        done = self.add(item("growth on growth", "understanding"), item("!!!", "understanding"), ok=False)
+        self.assertIn("cannot make a name", done.stderr)
+        self.assertFalse(self.items_file().exists())
 
     def test_a_wrong_answer_key_is_caught_by_working_it_out(self):
         bad = item("growth on growth", "understanding", check={"kind": "computed", "expr": "1000 * 1.1 ** 2", "expect": 1200})
-        done = self.add(bad, ok=False)
-        self.assertIn("computed check failed", done.stderr)
+        self.assertIn("computed check failed", self.add(bad, ok=False).stderr)
+
+    def test_a_right_sum_beside_a_wrong_written_answer_is_refused(self):
+        bad = item("growth on growth", "understanding", answer="1,200", rule="Says 1,200.")
+        self.assertIn("does not state the computed value", self.add(bad, ok=False).stderr)
 
     def test_a_check_cannot_run_code(self):
         bad = item("x", "understanding", check={"kind": "computed", "expr": "__import__('os').getcwd()", "expect": 1})
         self.assertIn("only numbers", self.add(bad, ok=False).stderr)
 
     def test_retention_cannot_be_tagged_on_an_item(self):
-        done = self.add(item("x", "retention"), ok=False)
-        self.assertIn("read from the log", done.stderr)
+        self.assertIn("read from the log", self.add(item("x", "retention"), ok=False).stderr)
 
     def test_an_unchecked_key_is_stored_and_flagged_on_the_card(self):
         self.add(item("why start early", "articulation", technique="teach-back", check={"kind": "none"}))
         session = self.session()
-        self.run_cli("record", session, "compound-interest-1", "got", "--sure", "yes")
+        self.record(session, 1, "got")
         self.assertIn("1 of 1 answer keys had no independent check", self.run_cli("card", session).stdout)
 
-    def test_a_saved_idea_with_no_attempt_comes_due_after_the_first_gap(self):
-        self.add(item("rule of 72", "recall", technique="retrieval"))
-        self.assertIn("Nothing is due today. Next test: 5 Dec 2026.", self.run_cli("due").stdout)
-        self.assertIn("1 saved idea waiting for a first test.", self.run_cli("progress").stdout)
-        self.day = "2026-12-05"
-        due = json.loads(self.run_cli("due", "--json").stdout)
-        self.assertEqual(due[0]["unused_items"], ["compound-interest-1"])
-        session = self.session("review")
-        out = self.run_cli("record", session, "compound-interest-1", "got", "--sure", "no").stdout
-        self.assertIn("2026-12-12", out)
-        self.assertIn("| retention | 1 of 1 after a delay |", self.run_cli("progress").stdout)
+    def test_an_observable_check_counts_only_once_the_learner_has_looked(self):
+        look = {"kind": "observable", "how": "Open a calculator and work out 1000 x 1.1 x 1.1."}
+        self.add(item("growth on growth", "understanding", check=look), item("growth on growth", "application", check=look))
+        session = self.session()
+        self.record(session, 1, "got")
+        self.record(session, 2, "got", "yes", "--observed")
+        self.assertIn("1 of 2 answer keys had no independent check", self.run_cli("card", session).stdout)
 
-    def test_the_target_is_kept_and_shown_on_the_card(self):
+    def test_a_passage_from_a_local_file_or_a_note_is_a_valid_source(self):
+        quoted = {"kind": "source", "where": "notes/interest.md", "quote": "Interest earns interest."}
+        self.add(item("growth on growth", "understanding", check=quoted), met=True)
+        missing = {"kind": "source", "where": "notes/interest.md"}
+        self.assertIn("a source check needs", self.add(item("x", "understanding", check=missing), ok=False).stderr)
+
+    def test_two_sessions_started_together_get_different_ids(self):
+        ids = {self.session("learn", "compound interest") for _ in range(5)}
+        self.assertEqual(len(ids), 5)
+
+    def test_an_item_from_another_subject_is_refused_outside_a_review(self):
         self.add(item("growth on growth", "understanding"))
-        session = self.run_cli("start", "check", "compound interest", "--target", "compare two loan offers").stdout.strip()
-        self.run_cli("record", session, "compound-interest-1", "got", "--sure", "yes")
-        card = self.run_cli("card", session).stdout
-        self.assertIn("target: compare two loan offers", card)
-        self.assertIn("To take it, say: review", card)
+        other = self.session("learn", "bicycles")
+        done = self.record(other, 1, "got", ok=False)
+        self.assertIn("belongs to compound-interest", done.stderr)
+        self.record(self.session("review", "review"), 1, "got")
+
+    def test_c_and_its_relatives_stay_separate_subjects(self):
+        for subject in ("C", "C++", "C#"):
+            self.add(item("pointers", "understanding"), subject=subject)
+        self.assertEqual(sorted(p.name for p in (Path(self.home.name) / "subjects").iterdir()), ["c", "c-plus-plus", "c-sharp"])
+        session = self.session("check", "C++")
+        self.run_cli("record", session, "c-plus-plus-1", "got", "--sure", "yes")
+        self.assertTrue(self.run_cli("card", session).stdout.startswith("C++"))
+        self.assertIn("## C++", self.run_cli("progress").stdout)
+
+    def test_a_subject_in_another_script_is_accepted(self):
+        self.add(item("बचत", "understanding"), subject="चक्रवृद्धि ब्याज")
+        self.assertIn("ok: 1 items", self.run_cli("validate").stdout)
 
     def test_validate_reports_a_log_line_for_an_unknown_item(self):
         self.add(item("growth on growth", "understanding"))
         session = self.session()
-        self.run_cli("record", session, "compound-interest-1", "got", "--sure", "yes")
+        self.record(session, 1, "got")
         self.assertIn("ok: 1 items, 1 attempts", self.run_cli("validate").stdout)
         with (Path(self.home.name) / "log.jsonl").open("a") as handle:
             handle.write(json.dumps({"type": "attempt", "session": session, "item": "nope", "result": "got"}) + "\n")
         done = self.run_cli("validate", ok=False)
         self.assertEqual(done.returncode, 1)
         self.assertIn("unknown item 'nope'", done.stdout)
+
+    def test_the_skills_own_source_folder_is_refused_as_a_record_folder(self):
+        marker = Path(self.home.name) / "skills" / "grasp"
+        marker.mkdir(parents=True)
+        (marker / "SKILL.md").write_text("x")
+        self.assertIn("holds the skill's own source", self.run_cli("home", ok=False).stderr)
+
+
+class SyncTest(Base):
+    def git(self, where, *args):
+        done = subprocess.run(["git", "-C", str(where), *args], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def make_remote(self):
+        remote = tempfile.TemporaryDirectory()
+        self.addCleanup(remote.cleanup)
+        self.git(remote.name, "init", "-q", "--bare", "-b", "main")
+        return remote.name
+
+    def make_record_repo(self, remote):
+        self.add(item("growth on growth", "understanding"))
+        self.git(self.home.name, "init", "-q", "-b", "main")
+        self.git(self.home.name, "config", "user.email", "learner@example.com")
+        self.git(self.home.name, "config", "user.name", "Learner")
+        self.git(self.home.name, "remote", "add", "origin", remote)
+
+    def test_nothing_is_pushed_until_the_learner_turns_sync_on(self):
+        remote = self.make_remote()
+        self.make_record_repo(remote)
+        self.assertIn("sync is off", self.run_cli("sync").stdout)
+        self.assertEqual(self.git(remote, "branch", "--list"), "")
+
+    def test_sync_pushes_the_record_and_leaves_other_files_alone(self):
+        remote = self.make_remote()
+        self.make_record_repo(remote)
+        (Path(self.home.name) / "private.txt").write_text("not part of the record")
+        self.run_cli("sync", "--enable")
+        self.assertIn("pushed to", self.run_cli("sync").stdout)
+        pushed = self.git(remote, "ls-tree", "-r", "--name-only", "main")
+        self.assertIn("subjects/compound-interest/items.jsonl", pushed)
+        self.assertNotIn("private.txt", pushed)
+
+    def test_sync_refuses_a_remote_other_than_the_agreed_one(self):
+        remote, other = self.make_remote(), self.make_remote()
+        self.make_record_repo(remote)
+        self.run_cli("sync", "--enable")
+        self.git(self.home.name, "remote", "set-url", "origin", other)
+        done = self.run_cli("sync", ok=False)
+        self.assertIn("Nothing was pushed", done.stderr)
+        self.assertEqual(self.git(other, "branch", "--list"), "")
 
 
 if __name__ == "__main__":

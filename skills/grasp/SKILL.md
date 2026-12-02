@@ -22,8 +22,8 @@ A script keeps the record and owns every date and every number:
 python3 <this skill's folder>/scripts/grasp.py <subcommand>
 ```
 
-It is called `grasp.py` below. `grasp.py home` creates the learning folder on first use
-(`~/grasp`, or `$GRASP_HOME`) and prints its path. There is no other setup.
+It is called `grasp.py` below. `grasp.py home` creates the record folder on first use
+(`~/grasp-record`, or `$GRASP_HOME`) and prints its path. There is no other setup.
 
 ## Rules for every command
 
@@ -32,7 +32,8 @@ It is called `grasp.py` below. `grasp.py home` creates the learning folder on fi
    they already said. Record it. A confident mistake and a lucky guess must both stay visible.
 3. **Store the question before you ask it.** Every question is an item added with
    `grasp.py add`, so its answer key was checked before the learner saw it. Write items as
-   [references/items.md](references/items.md) says.
+   [references/items.md](references/items.md) says. Each item must make sense alone, because
+   a review may ask it weeks later with nothing around it.
 4. **Do not set the exam and mark it alone.** Give each item an independent check whenever one
    exists: a sum the script works out, a quoted source, or something the learner can observe.
    When none exists, say the result is provisional.
@@ -77,10 +78,12 @@ If a request fits two, ask one short question.
    - a prediction for a case they have not seen (understanding)
    - what it is like, unlike, and depends on (connection)
    - an explanation for a beginner (articulation)
-3. **Ask them one at a time.** After each answer: take confidence, grade by the rule, then
-   give the answer and how it was checked in one or two lines. After the opening pair, ask
-   what made them change or keep their choice. Record each attempt with a `--note` of at most
-   60 characters that says what they did.
+3. **Ask them one at a time.** After each answer: take confidence, grade by the rule, record
+   the attempt with a `--note` of at most 60 characters that says what they did, then give
+   the answer and how it was checked in one or two lines. The opening pair is the exception:
+   ask the second decision before you reveal anything about the first, so both are unaided.
+   Then give both answers and ask what made them change or keep their choice. When an item's
+   check is `observable`, have them do it and add `--observed` to the record.
 4. **Show the card.** Run `grasp.py card <session>` and print its output unchanged in a code
    block.
 5. **One next step.** Pick from the gap: a sure-and-wrong answer first, then a miss, then a
@@ -127,16 +130,20 @@ If a request fits two, ask one short question.
    What independent result could expose a wrong claim in it? What could it teach correctly
    and still leave out?
 3. Agree which ideas are worth keeping. A few, not everything.
-4. Write one or two items per idea, each with a `source` check that quotes the passage, and
-   add them.
-5. Ask nothing now. Easy recall right after reading feels like learning and is not. Run
-   `grasp.py due --all` and tell them the date of the first test.
+4. Write one or two items per idea, each with a `source` check that names where the passage
+   is (the link, the file, or "note from the learner") and quotes it. That check shows the
+   key matches the source. Whether the source is right is what step 2 was for; say so if you
+   have doubts. Add them with `grasp.py add "<subject>" --met`, which marks the material as
+   read today.
+5. Ask nothing now. Easy recall right after reading feels like learning and is not. Tell them
+   the date of the first test, which `add` prints.
 
 ## review
 
 "What is due today?"
 
-1. `grasp.py due --json`. If nothing is due, give the next date the script prints and stop.
+1. `grasp.py due --json`. If its `due` list is empty, tell them the date in `next_due` and
+   stop.
 2. `grasp.py start review`.
 3. For each due idea, use an item from `unused_items`. If there is none, write a new item for
    the same idea in a different setting and add it under the same `idea` name, so the test
@@ -156,13 +163,21 @@ Offer this once, after the first session, never before it. Only on a clear yes:
 
 ```
 cd "$(python3 <this skill's folder>/scripts/grasp.py home)"
-git init -b main && git add -A && git commit -m "Start my learning record"
-gh repo create <name they choose> --private --source . --push
+git init -b main
+gh repo create <name they choose> --private --source .
+gh repo view --json isPrivate,url
+python3 <this skill's folder>/scripts/grasp.py sync --enable
+python3 <this skill's folder>/scripts/grasp.py sync
 ```
 
-Once the folder is a git repository, end every session with a commit and a push. If any step
-fails, say what failed; the local folder is still complete.
+Go on to `sync --enable` only if `gh repo view` shows `"isPrivate": true` and the address
+they expect. Never run `git add`, `git commit` or `git push` in the record folder yourself.
+`grasp.py sync` is the only thing that pushes: it sends the record's own files to the one
+address saved by `sync --enable`, refuses if the folder now points anywhere else, and does
+nothing when sync is off. If a step fails, say what failed; the local folder is still
+complete.
 
 ## Before you finish any session
 
-Run `grasp.py validate`. If it reports a problem, tell the learner what is affected.
+Run `grasp.py validate`. If it reports a problem, tell the learner what is affected. Then
+run `grasp.py sync`.

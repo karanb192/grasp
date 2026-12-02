@@ -52,8 +52,8 @@ Ordinary sentences work too: "quiz me on what I saved" is a review.
 ## What is different about it
 
 - **It checks its own answer keys.** A question whose answer is a number is worked out by
-  the script before you see it. A question from a text carries the quoted passage. When no
-  independent check exists, the card says the result is provisional.
+  the script before you see it. A question from a text, a file or your own note carries the
+  quoted passage. When no independent check exists, the card says the result is provisional.
 - **It asks how sure you were.** A confident mistake and a lucky guess look the same in a
   score. Here they are separate lines.
 - **It tests after a delay.** Getting something right five minutes after reading it says
@@ -78,7 +78,7 @@ creates the learning folder.
 
 ## Your record
 
-Everything is in one folder of plain files, `~/grasp` unless you set `GRASP_HOME`:
+Everything is in one folder of plain files, `~/grasp-record` unless you set `GRASP_HOME`:
 
 ```
 subjects/<subject>/map.md       where the subject fits, what it is, what it depends on
@@ -89,7 +89,8 @@ config.json                     the gaps between tests, in days
 ```
 
 After your first session the skill offers to keep this folder in a private GitHub
-repository. It never asks before that, and never creates one without a yes.
+repository. It never asks before that, and never creates one without a yes. Once you agree,
+only the record's own files are pushed, and only to the address you agreed to.
 
 ## The model behind it
 

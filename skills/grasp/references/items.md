@@ -1,6 +1,8 @@
 # Writing practice items
 
-An item is one question with everything needed to grade it. It is stored before it is asked.
+An item is one question with everything needed to ask and grade it. It is stored before it
+is asked, and it must make sense alone: a review may ask it weeks later, so never write
+"the same two banks" or "as before".
 
 ## Format
 
@@ -26,9 +28,9 @@ the key is checked by something other than you, whenever that is possible.
 
 | `check.kind` | Use when | Fields |
 |---|---|---|
-| `computed` | The answer is a number that arithmetic gives | `expr`: arithmetic only, such as `round(1000 * 1.1 ** 2)`. `expect`: the number. The script works it out and refuses the item if they differ. |
-| `source` | A text you have read in this session states it | `url` and `quote`: the sentence that supports the answer, copied exactly. Fetch the page; never quote from memory. |
-| `observable` | The learner can see the answer for themselves | `how`: what to do and what they will see. |
+| `computed` | The answer is a number that arithmetic gives | `expr`: arithmetic only, such as `round(1000 * 1.1 ** 2)`. `expect`: the number. The script works it out and refuses the item if they differ, or if the `answer` text does not state that number. |
+| `source` | A text you have read in this session states it | `where`: the link, the file path, or "note from the learner". `quote`: the sentence that supports the answer, copied exactly. Read the text; never quote from memory. This shows the key matches the source, not that the source is right. |
+| `observable` | The learner can see the answer for themselves | `how`: what to do and what they will see. It counts as checked only when they do it, recorded with `--observed`. |
 | `none` | Nothing independent exists, as with a judgment call or an explanation | No other field. The card will say the result is provisional. |
 
 Prefer the first three. Use `none` honestly instead of dressing up a guess as a source.
@@ -51,8 +53,9 @@ Each shape is the model's own test for that quality.
 
 Open with a decision, then change one detail. It gives a learner who gets everything right
 something worth thinking about, and it shows whether they see what the answer depends on.
-Sometimes the changed detail should leave the answer the same: if the second answer always
-flips, people learn to switch without thinking.
+Ask the second before revealing the first, so neither answer is helped. Write the second
+item out in full, not as a follow-up. Sometimes the changed detail should leave the answer
+the same: if the second answer always flips, people learn to switch without thinking.
 
 ## An example set
 
@@ -60,7 +63,7 @@ Subject: compound interest. The fourth item has no independent check and says so
 
 ```
 {"idea": "monthly versus yearly rates", "quality": "judgment", "technique": "contrasting-cases", "question": "You are saving. Bank A pays 12% a year, added once a year. Bank B pays 1% a month, added every month. Which do you choose, or are they the same?", "answer": "Bank B. 1% a month grows to about 12.68% over a year, because each month's interest earns interest in the months after it.", "rule": "Picks B and says the monthly interest itself earns interest. Picking B with no reason is missed.", "source": "worked out by the script", "check": {"kind": "computed", "expr": "round((1.01 ** 12 - 1) * 100, 2)", "expect": 12.68}}
-{"idea": "monthly versus yearly rates", "quality": "application", "technique": "contrasting-cases", "question": "Same two banks, but now you are borrowing. Which do you choose?", "answer": "Bank A. The same sum shows B costs about 12.68% a year, and a borrower wants the lower rate.", "rule": "Picks A and says the borrower pays the extra that the saver earned.", "source": "worked out by the script", "check": {"kind": "computed", "expr": "round((1.01 ** 12 - 1) * 100, 2)", "expect": 12.68}}
+{"idea": "monthly versus yearly rates", "quality": "application", "technique": "contrasting-cases", "question": "You are borrowing. Bank A charges 12% a year, added once a year. Bank B charges 1% a month, added every month. Which do you choose, or are they the same?", "answer": "Bank A. Bank B costs about 12.68% over a year, and a borrower wants the lower cost.", "rule": "Picks A and says monthly charging adds up to more than 12% over the year.", "source": "worked out by the script", "check": {"kind": "computed", "expr": "round((1.01 ** 12 - 1) * 100, 2)", "expect": 12.68}}
 {"idea": "growth on growth", "quality": "understanding", "technique": "practice-case", "question": "1,000 at 10% a year, interest added yearly. After two years, is it exactly 1,200, more, or less? Why?", "answer": "More: 1,210. The second year earns 10% on 1,100, not on 1,000.", "rule": "Says more than 1,200 and that the second year's interest is on the larger amount.", "source": "worked out by the script", "check": {"kind": "computed", "expr": "round(1000 * 1.1 ** 2)", "expect": 1210}}
 {"idea": "why start early", "quality": "articulation", "technique": "teach-back", "question": "In two or three sentences, tell a twelve-year-old why saving early matters more than saving a bit more later.", "answer": "Money saved early has more years to earn interest on its interest, so it can end up larger than a bigger amount saved late.", "rule": "Says early money has more time, and that the growth itself grows. No unexplained jargon.", "source": "the idea follows from the worked sums in this set", "check": {"kind": "none"}}
 ```
