@@ -1,0 +1,74 @@
+# Writing practice items
+
+An item is one question with everything needed to grade it. It is stored before it is asked.
+
+## Format
+
+One JSON object per line, piped to `grasp.py add "<subject>"`. The script refuses the whole
+batch if any item is incomplete or its computed check fails, and prints the id of each item
+it stores.
+
+| Field | What goes in it |
+|---|---|
+| `idea` | A short name for the one idea under test, such as `monthly versus yearly rates`. Items that test the same idea in different settings share this name. |
+| `quality` | One of `understanding`, `connection`, `recall`, `fluent-performance`, `application`, `judgment`, `articulation`. Never `retention` or `metacognition`; the script reads those from the log. |
+| `technique` | One of `map`, `retrieval`, `worked-example`, `practice-case`, `contrasting-cases`, `teach-back`. |
+| `question` | The exact words you will ask. |
+| `answer` | The answer you will give after they respond. |
+| `rule` | What a response must contain to count as `got`. Written so a different grader would reach the same result. |
+| `source` | Where the answer comes from: a link, a book and page, or "worked out by the script". |
+| `check` | The independent check on the answer key. See the next table. |
+
+## The independent check
+
+One model can invent a question, its answer and a judgment that all share one mistake. So
+the key is checked by something other than you, whenever that is possible.
+
+| `check.kind` | Use when | Fields |
+|---|---|---|
+| `computed` | The answer is a number that arithmetic gives | `expr`: arithmetic only, such as `round(1000 * 1.1 ** 2)`. `expect`: the number. The script works it out and refuses the item if they differ. |
+| `source` | A text you have read in this session states it | `url` and `quote`: the sentence that supports the answer, copied exactly. Fetch the page; never quote from memory. |
+| `observable` | The learner can see the answer for themselves | `how`: what to do and what they will see. |
+| `none` | Nothing independent exists, as with a judgment call or an explanation | No other field. The card will say the result is provisional. |
+
+Prefer the first three. Use `none` honestly instead of dressing up a guess as a source.
+
+## One shape per quality
+
+Each shape is the model's own test for that quality.
+
+| Quality | Ask them to | A weak version to avoid |
+|---|---|---|
+| Understanding | Predict what happens in a case they have not seen | Asking for the definition |
+| Connection | Say what it is like, what it is unlike, and what it depends on; or pick the odd one out and say why | Asking for a list of related words |
+| Recall | Answer with no cue. Ask it cold, first in a review | Giving options to choose from |
+| Fluent performance | Do several of the same kind in a row, cleanly | One slow, careful attempt |
+| Application | Solve a case that looks different on the surface | The textbook case with new numbers |
+| Judgment | Take two similar cases where the rule holds in only one, and name the feature that decides | Two cases that differ in many ways at once |
+| Articulation | Explain it to a beginner in two or three sentences | Accepting jargon as an explanation |
+
+## The opening pair in a check
+
+Open with a decision, then change one detail. It gives a learner who gets everything right
+something worth thinking about, and it shows whether they see what the answer depends on.
+Sometimes the changed detail should leave the answer the same: if the second answer always
+flips, people learn to switch without thinking.
+
+## An example set
+
+Subject: compound interest. The fourth item has no independent check and says so.
+
+```
+{"idea": "monthly versus yearly rates", "quality": "judgment", "technique": "contrasting-cases", "question": "You are saving. Bank A pays 12% a year, added once a year. Bank B pays 1% a month, added every month. Which do you choose, or are they the same?", "answer": "Bank B. 1% a month grows to about 12.68% over a year, because each month's interest earns interest in the months after it.", "rule": "Picks B and says the monthly interest itself earns interest. Picking B with no reason is missed.", "source": "worked out by the script", "check": {"kind": "computed", "expr": "round((1.01 ** 12 - 1) * 100, 2)", "expect": 12.68}}
+{"idea": "monthly versus yearly rates", "quality": "application", "technique": "contrasting-cases", "question": "Same two banks, but now you are borrowing. Which do you choose?", "answer": "Bank A. The same sum shows B costs about 12.68% a year, and a borrower wants the lower rate.", "rule": "Picks A and says the borrower pays the extra that the saver earned.", "source": "worked out by the script", "check": {"kind": "computed", "expr": "round((1.01 ** 12 - 1) * 100, 2)", "expect": 12.68}}
+{"idea": "growth on growth", "quality": "understanding", "technique": "practice-case", "question": "1,000 at 10% a year, interest added yearly. After two years, is it exactly 1,200, more, or less? Why?", "answer": "More: 1,210. The second year earns 10% on 1,100, not on 1,000.", "rule": "Says more than 1,200 and that the second year's interest is on the larger amount.", "source": "worked out by the script", "check": {"kind": "computed", "expr": "round(1000 * 1.1 ** 2)", "expect": 1210}}
+{"idea": "why start early", "quality": "articulation", "technique": "teach-back", "question": "In two or three sentences, tell a twelve-year-old why saving early matters more than saving a bit more later.", "answer": "Money saved early has more years to earn interest on its interest, so it can end up larger than a bigger amount saved late.", "rule": "Says early money has more time, and that the growth itself grows. No unexplained jargon.", "source": "the idea follows from the worked sums in this set", "check": {"kind": "none"}}
+```
+
+## Notes on grading
+
+- Decide `got` or `missed` from the rule before you say anything about the answer.
+- When the rule asks for a reason, the right choice with no reason is `missed`. Ask "why?"
+  once if they gave none, then grade.
+- The `--note` on `record` says what they did in at most 60 characters: "picked B, gave the
+  reason", "said 36%, not 43%". It appears on the card.

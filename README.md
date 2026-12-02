@@ -1,0 +1,110 @@
+# grasp
+
+A learning skill for coding agents. It questions you on something you think you know, shows
+which kind of knowing is missing, and brings each idea back days later to see what lasted.
+
+It works in any agent that reads skills, such as Claude Code or Codex.
+
+## What a first session looks like
+
+You type `check compound interest`. It asks what you want to be able to do, then asks a few
+questions, one at a time, and after each one asks whether you were sure. At the end you get
+a card like this, built by a script from what was recorded:
+
+```
+compound interest                       check · 3 Dec 2026
+
+  target: compare two loan offers
+
+  you were sure of   3 of 4
+  you got            3 of 4
+
+  judgment       got it  picked B, gave the reason
+  application    missed  picked B again  (you were sure)
+  understanding  got it  said 1,210  (you were not sure)
+  articulation   got it  clear, no jargon
+
+  one question per row: a first reading, not a verdict.
+
+  sure and wrong: 1. These are the ones to revisit first.
+  right but not sure: 1. Worth one more look.
+  not tested today: retention, connection, recall, fluent-performance
+  retention can only be tested after a delay.
+  1 of 4 answer keys had no independent check. Treat those results as provisional.
+  next test: 5 Dec 2026. To take it, say: review
+```
+
+This card is the script's real output for a hand-entered session, not a transcript of a
+person learning.
+
+## The five commands
+
+| Say | When |
+|---|---|
+| `check <topic>` | You want to know where you stand |
+| `learn <topic>` | You want to be taught |
+| `keep <link, file or note>` | You just read or watched something and want it to stick |
+| `review` | You want whatever is due today |
+| `progress` | You want to see your record |
+
+Ordinary sentences work too: "quiz me on what I saved" is a review.
+
+## What is different about it
+
+- **It checks its own answer keys.** A question whose answer is a number is worked out by
+  the script before you see it. A question from a text carries the quoted passage. When no
+  independent check exists, the card says the result is provisional.
+- **It asks how sure you were.** A confident mistake and a lucky guess look the same in a
+  score. Here they are separate lines.
+- **It tests after a delay.** Getting something right five minutes after reading it says
+  little. Every idea comes back on a later day, in a new setting when possible.
+- **It picks the technique from the gap.** Not following how something works and not being
+  able to use it need different practice.
+- **Scripts own the numbers.** The agent teaches and grades. Dates, counts and the progress
+  page come from a script and a plain log you can read.
+
+## Install
+
+Copy or link the `skills/grasp` folder into your agent's skills folder:
+
+```
+git clone https://github.com/karanb192/grasp
+ln -s "$PWD/grasp/skills/grasp" ~/.claude/skills/grasp     # Claude Code
+ln -s "$PWD/grasp/skills/grasp" ~/.codex/skills/grasp      # Codex
+```
+
+It needs Python 3.9 or newer and nothing else. There is no setup step: the first command
+creates the learning folder.
+
+## Your record
+
+Everything is in one folder of plain files, `~/grasp` unless you set `GRASP_HOME`:
+
+```
+subjects/<subject>/map.md       where the subject fits, what it is, what it depends on
+subjects/<subject>/items.jsonl  practice items: question, answer, grading rule, check
+log.jsonl                       every attempt
+PROGRESS.md                     rebuilt after each session
+config.json                     the gaps between tests, in days
+```
+
+After your first session the skill offers to keep this folder in a private GitHub
+repository. It never asks before that, and never creates one without a yes.
+
+## The model behind it
+
+The skill runs a model of learning with three sides: the learner, the subject and the
+source. A short copy is in
+[skills/grasp/references/model.md](skills/grasp/references/model.md).
+
+## What is not proven
+
+- No one has used it for three weeks yet, so the claim that it keeps helping is untested.
+- How reliably an agent grades open answers against a written rule has not been measured.
+- The gaps between tests (2, 7, 21 and 60 days) are starting values, not findings.
+
+## Develop
+
+```
+python3 -m unittest discover -s tests
+```
