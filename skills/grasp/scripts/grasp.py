@@ -14,6 +14,7 @@ import os
 import re
 import secrets
 import sys
+import tempfile
 import unicodedata
 from pathlib import Path
 
@@ -82,9 +83,16 @@ def guard(path):
 def put(path, text):
     """Replace a record file in one step, so a stopped run never leaves half a file."""
     guard(path)
-    scratch = path.with_name(path.name + ".tmp")
-    guard(scratch).write_text(text)
-    os.replace(scratch, path)
+    # A fresh, uniquely named scratch file: never one a learner could already have in the folder.
+    handle, scratch = tempfile.mkstemp(dir=str(path.parent), prefix=".grasp-", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "w") as out:
+            out.write(text)
+        os.replace(scratch, path)
+    except BaseException:
+        if os.path.exists(scratch):
+            os.unlink(scratch)
+        raise
 
 
 def owns(root):
@@ -435,7 +443,7 @@ def cmd_add(args):
     if args.met:
         states = idea_states()
         print(f"next test of this material: {nice_date(min(states[key]['due'] for key in kept))}")
-    write_progress()
+    refresh_progress()
 
 
 def cmd_map(args):
@@ -486,9 +494,9 @@ def cmd_record(args):
     if args.note:
         row["note"] = args.note
     append_jsonl(home() / "log.jsonl", row)
-    write_progress()
     state = idea_states(rows + [row])[idea_key(row)]
     print(f"recorded {item['id']}: {args.result}; next test of {item['idea']} on {state['due']}")
+    refresh_progress()
 
 
 def card_text(session):
@@ -543,7 +551,7 @@ def card_text(session):
 def cmd_card(args):
     ensure_home()
     print(card_text(args.session))
-    write_progress()
+    refresh_progress()
 
 
 def due_list(include_all=False):
@@ -633,6 +641,14 @@ def progress_text():
 
 def write_progress():
     put(home() / "PROGRESS.md", progress_text())
+
+
+def refresh_progress():
+    """Rebuild the page after a save. The save already happened, so a failure here must not look like a failed save."""
+    try:
+        write_progress()
+    except (Problem, OSError) as error:
+        print(f"saved, but the progress page was not rebuilt ({error}). Do not repeat the save; run: grasp.py progress")
 
 
 def cmd_progress(args):

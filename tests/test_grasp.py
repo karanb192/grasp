@@ -279,6 +279,28 @@ class GraspTest(Base):
         self.assertIn("Brakes:", shown)
         self.assertIn("No map saved", self.run_cli("map", "trains", "--show").stdout)
 
+    def test_a_learners_file_named_like_a_scratch_file_is_left_alone(self):
+        self.add(item("growth on growth", "understanding"))
+        draft = Path(self.home.name) / "PROGRESS.md.tmp"
+        draft.write_text("my draft")
+        self.run_cli("progress")
+        self.assertEqual(draft.read_text(), "my draft")
+        self.assertEqual([p.name for p in Path(self.home.name).iterdir() if p.name.startswith(".grasp-")], [])
+
+    def test_an_attempt_is_reported_saved_even_when_the_progress_page_cannot_be_rebuilt(self):
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        self.add(item("growth on growth", "understanding"))
+        session = self.session()
+        page = Path(self.home.name) / "PROGRESS.md"
+        page.unlink()
+        page.symlink_to(Path(outside.name) / "elsewhere.md")
+        done = self.record(session, 1, "got")
+        self.assertIn("recorded compound-interest-1", done.stdout)
+        self.assertIn("Do not repeat the save", done.stdout)
+        page.unlink()
+        self.assertIn("ok: 1 items, 1 attempts", self.run_cli("validate").stdout)
+
     def test_nothing_is_written_through_a_link(self):
         outside = tempfile.TemporaryDirectory()
         self.addCleanup(outside.cleanup)
