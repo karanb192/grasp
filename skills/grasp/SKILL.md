@@ -99,10 +99,11 @@ If a request fits two, ask one short question.
 1. **Target.** Ask what they want to be able to do, how well (awareness, working knowledge or
    mastery, in plain words), and for how long they need it. Name the test that would prove
    it. `grasp.py start learn "<subject>" --target "<their words>"`.
-2. **Place the subject.** Write the map from the concept card in the model: start with the
-   question they came for and leave what does not matter blank. Save it by piping the text
-   to `grasp.py map "<subject>"`, and show it in a few lines. Update it the same way when
-   they learn something that changes it.
+2. **Place the subject.** Read what is already saved with `grasp.py map "<subject>" --show`.
+   Write or revise the map from the concept card in the model: start with the question they
+   came for, leave what does not matter blank, and keep every earlier entry that still
+   holds. Save it by piping the full text to `grasp.py map "<subject>"`, adding `--replace`
+   when a map already exists. Show it in a few lines.
 3. **Name the sources.** Say what will explain, what will set practice and what will mark.
    If you are all three, say so, and lean on independent checks.
 4. **Try first.** Ask a question before you explain anything.

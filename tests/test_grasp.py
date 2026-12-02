@@ -268,6 +268,33 @@ class GraspTest(Base):
         self.assertTrue(saved.read_text().startswith("# C++"))
         self.assertIn("the map is empty", self.run_cli("map", "C++", stdin="  ", ok=False).stderr)
 
+    def test_a_second_map_cannot_wipe_the_first_without_reading_it(self):
+        self.run_cli("map", "bicycles", stdin="Gears: a bigger rear cog is easier to pedal.")
+        done = self.run_cli("map", "bicycles", stdin="Brakes: the front brake does most of the stopping.", ok=False)
+        self.assertIn("already has a map", done.stderr)
+        self.assertIn("Gears:", self.run_cli("map", "bicycles", "--show").stdout)
+        self.run_cli("map", "bicycles", "--replace", stdin="Gears: a bigger rear cog is easier.\nBrakes: front does most.")
+        shown = self.run_cli("map", "bicycles", "--show").stdout
+        self.assertIn("Gears:", shown)
+        self.assertIn("Brakes:", shown)
+        self.assertIn("No map saved", self.run_cli("map", "trains", "--show").stdout)
+
+    def test_nothing_is_written_through_a_link(self):
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        notes = Path(outside.name) / "notes.md"
+        notes.write_text("my own notes")
+        self.add(item("growth on growth", "understanding"))
+        root = Path(self.home.name)
+        (root / "PROGRESS.md").unlink()
+        (root / "PROGRESS.md").symlink_to(notes)
+        self.assertIn("is a link", self.run_cli("progress", ok=False).stderr)
+        (root / "subjects" / "bicycles").symlink_to(outside.name, target_is_directory=True)
+        self.assertIn("is a link or leads outside", self.run_cli("map", "bicycles", stdin="Gears", ok=False).stderr)
+        self.assertIn("is a link or leads outside", self.add(item("gears", "understanding"), subject="bicycles", ok=False).stderr)
+        self.assertEqual(notes.read_text(), "my own notes")
+        self.assertEqual(sorted(p.name for p in Path(outside.name).iterdir()), ["notes.md"])
+
     def test_a_folder_grasp_made_keeps_working_after_other_files_appear(self):
         self.add(item("growth on growth", "understanding"))
         (Path(self.home.name) / "private.txt").write_text("mine")

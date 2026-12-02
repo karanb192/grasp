@@ -71,6 +71,22 @@ def slug(text):
     return out
 
 
+def guard(path):
+    """Refuse to write through a link or outside the record folder."""
+    root = home().resolve()
+    if path.is_symlink() or root not in path.parent.resolve().parents and path.parent.resolve() != root:
+        raise Problem(f"{path} is a link or leads outside the record folder. Nothing was written.")
+    return path
+
+
+def put(path, text):
+    """Replace a record file in one step, so a stopped run never leaves half a file."""
+    guard(path)
+    scratch = path.with_name(path.name + ".tmp")
+    guard(scratch).write_text(text)
+    os.replace(scratch, path)
+
+
 def owns(root):
     """True only for a folder this script marked: a plain file with exactly our text, not a link or a folder."""
     marker = root / MARKER
@@ -89,12 +105,14 @@ def ensure_home():
                           "Nothing was written. Set GRASP_HOME to an empty or new folder.")
         root.mkdir(parents=True, exist_ok=True)
         (root / MARKER).write_text(MARKER_TEXT)
+    if (root / "subjects").is_symlink():
+        raise Problem(f"{root / 'subjects'} is a link. Nothing was written.")
     (root / "subjects").mkdir(exist_ok=True)
     if not (root / "config.json").exists():
         write_config({"version": 1, "gaps_days": DEFAULT_GAPS})
     log = root / "log.jsonl"
     if not log.exists():
-        log.write_text("")
+        put(log, "")
     return root
 
 
@@ -107,7 +125,7 @@ def read_config():
 
 
 def write_config(config):
-    (home() / "config.json").write_text(json.dumps(config, indent=2) + "\n")
+    put(home() / "config.json", json.dumps(config, indent=2) + "\n")
 
 
 def gaps():
@@ -132,7 +150,7 @@ def read_jsonl(path):
 
 
 def append_jsonl(path, row):
-    with path.open("a") as handle:
+    with guard(path).open("a") as handle:
         handle.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
@@ -400,6 +418,7 @@ def cmd_add(args):
         raise Problem("no items given; send one JSON object per line")
     path = items_path(subject)
     path.parent.mkdir(parents=True, exist_ok=True)
+    guard(path)
     taken = [int(match.group(1)) for match in (re.search(r"-(\d+)$", str(row.get("id", ""))) for row in read_jsonl(path)) if match]
     count = max(taken, default=0)
     kept = set()
@@ -420,14 +439,22 @@ def cmd_add(args):
 
 
 def cmd_map(args):
-    """Save the subject's map. The agent writes the words; the script puts them in the record."""
+    """Show or save the subject's map. The agent writes the words; the script puts them in the record."""
     ensure_home()
+    path = home() / "subjects" / slug(args.subject.strip()) / "map.md"
+    if args.show:
+        guard(path)
+        print(path.read_text() if path.exists() else "No map saved for this subject yet.", end="" if path.exists() else "\n")
+        return
     text = Path(args.file).read_text() if args.file else sys.stdin.read()
     if not text.strip():
         raise Problem("the map is empty; nothing was saved")
-    path = home() / "subjects" / slug(args.subject.strip()) / "map.md"
+    # A second session must build on the first map, not wipe it.
+    if path.exists() and not args.replace:
+        raise Problem("this subject already has a map. Read it with --show, keep what still holds, "
+                      "then save the revised map with --replace. Nothing was saved.")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text if text.endswith("\n") else text + "\n")
+    put(path, text if text.endswith("\n") else text + "\n")
     print(path)
 
 
@@ -605,7 +632,7 @@ def progress_text():
 
 
 def write_progress():
-    (home() / "PROGRESS.md").write_text(progress_text())
+    put(home() / "PROGRESS.md", progress_text())
 
 
 def cmd_progress(args):
@@ -663,6 +690,8 @@ def main(argv=None):
     subject_map = sub.add_parser("map", help="save a subject's map, read from stdin")
     subject_map.add_argument("subject")
     subject_map.add_argument("--file")
+    subject_map.add_argument("--show", action="store_true", help="print the saved map")
+    subject_map.add_argument("--replace", action="store_true", help="save over an existing map, after reading it")
     subject_map.set_defaults(run=cmd_map)
     record = sub.add_parser("record", help="record one attempt")
     record.add_argument("session")
