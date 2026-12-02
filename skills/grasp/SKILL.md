@@ -38,7 +38,8 @@ It is called `grasp.py` below. `grasp.py home` creates the record folder on firs
    exists: a sum the script works out, a quoted source, or something the learner can observe.
    When none exists, say the result is provisional.
 5. **Grade against the item's rule, nothing else.** A vague or partly right answer is
-   `missed`. Never credit an insight the learner did not state.
+   `missed`. Never credit an insight the learner did not state. If the rule would mark the
+   item's own stored answer wrong, the item is broken: do not grade with it.
 6. **Say what they did, never what they are.** One answer is a first reading. "You worked out
    1,210" is true. "You understand compound interest" is not yet known.
 7. **Record each attempt as soon as it is graded** with `grasp.py record`, so a session that
@@ -172,10 +173,12 @@ python3 <this skill's folder>/scripts/grasp.py sync
 
 Go on to `sync --enable` only if `gh repo view` shows `"isPrivate": true` and the address
 they expect. Never run `git add`, `git commit` or `git push` in the record folder yourself.
-`grasp.py sync` is the only thing that pushes: it sends the record's own files to the one
-address saved by `sync --enable`, refuses if the folder now points anywhere else, and does
-nothing when sync is off. If a step fails, say what failed; the local folder is still
-complete.
+`grasp.py sync` is the only thing that pushes, and it does nothing when sync is off. Each
+time, it checks that the repository is still private, pushes to the saved address itself,
+sends only the record's own files, and refuses if the repository holds anything else or
+points anywhere else. A destination that is not on GitHub cannot be checked; use one only
+if the learner says so in words, with `sync --enable --accept-unverified`. If a step fails,
+say what failed; the local folder is still complete.
 
 ## Before you finish any session
 

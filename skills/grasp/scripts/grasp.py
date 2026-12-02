@@ -13,8 +13,10 @@ import operator
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 # A quality an item can test directly. Retention and metacognition are never
@@ -42,7 +44,9 @@ CHECK_KINDS = ["computed", "source", "observable", "none"]
 COMMANDS = ["check", "learn", "keep", "review"]
 DEFAULT_GAPS = [2, 7, 21, 60]
 REQUIRED = ["idea", "quality", "technique", "question", "answer", "rule", "source", "check"]
-SYNCED = ["subjects", "log.jsonl", "PROGRESS.md", "config.json"]
+RECORD_FILES = ["log.jsonl", "PROGRESS.md", "config.json"]
+SUBJECT_FILES = ["map.md", "items.jsonl"]
+PLACEHOLDER = "{value}"
 
 
 class Problem(Exception):
@@ -60,8 +64,10 @@ def today():
 
 def slug(text):
     """A file-safe name. C, C++ and C# must stay three different subjects."""
-    spelled = text.lower().replace("+", " plus ").replace("#", " sharp ")
-    out = re.sub(r"-+", "-", "".join(char if char.isalnum() else "-" for char in spelled)).strip("-")
+    spelled = unicodedata.normalize("NFC", text).lower().replace("+", " plus ").replace("#", " sharp ")
+    # Combining marks are kept: in many scripts they are the vowels, and dropping them merges different words.
+    kept = "".join(char if char.isalnum() or unicodedata.category(char).startswith("M") else "-" for char in spelled)
+    out = re.sub(r"-+", "-", kept).strip("-")
     if not out:
         raise Problem(f"cannot make a name from {text!r}")
     return out
@@ -190,14 +196,33 @@ def same_number(left, right):
     return abs(float(left) - float(right)) <= 1e-9 * max(1.0, abs(float(left)), abs(float(right)))
 
 
-def numbers_in(text):
-    found = []
-    for token in re.findall(r"\d[\d,]*(?:\.\d+)?", text):
-        try:
-            found.append(float(token.replace(",", "")))
-        except ValueError:
-            pass
-    return found
+def show_number(value):
+    if float(value) == int(value):
+        return f"{int(value):,}"
+    return f"{value:,}"
+
+
+def states_number(text, value):
+    """True when the text holds this number as its own token, sign included."""
+    shown = re.escape(show_number(value))
+    return re.search(rf"(?<![\d.,\-\u2212]){shown}(?![\d])", text) is not None
+
+
+def fill_computed(item):
+    """Write the worked-out number into the answer and the rule, so the text cannot disagree with the sum."""
+    check = item.get("check")
+    if not isinstance(check, dict) or check.get("kind") != "computed":
+        return item
+    if not isinstance(item.get("answer"), str) or PLACEHOLDER not in item["answer"]:
+        raise Problem(f"a computed item's answer must contain {PLACEHOLDER} where the number goes; the script fills it in")
+    if not isinstance(check.get("expr"), str):
+        raise Problem("a computed check needs expr and expect")
+    shown = show_number(work_out(check["expr"]))
+    filled = dict(item)
+    filled["answer"] = item["answer"].replace(PLACEHOLDER, shown)
+    if isinstance(item.get("rule"), str):
+        filled["rule"] = item["rule"].replace(PLACEHOLDER, shown)
+    return filled
 
 
 def item_problems(item):
@@ -238,8 +263,8 @@ def item_problems(item):
                 if not same_number(value, check["expect"]):
                     found.append(f"computed check failed: {check['expr']} is {value}, the item expects {check['expect']}")
                 # The check has to be about the answer the learner will be told, not a number beside it.
-                elif not any(same_number(value, number) for number in numbers_in(item["answer"])):
-                    found.append(f"the answer text does not state the computed value {check['expect']}")
+                elif not states_number(item["answer"], value):
+                    found.append(f"the answer text does not state the computed value {show_number(value)}")
             except Problem as error:
                 found.append(str(error))
             except (TypeError, ValueError):
@@ -259,12 +284,12 @@ def idea_key(row):
 
 
 def met_dates():
-    """The day the learner first met each idea outside a test: material they read and asked to keep."""
+    """The latest day the learner read each idea outside a test: material they asked to keep."""
     met = {}
     for item in all_items().values():
         if item.get("met"):
             key = (item["subject"], item["idea"])
-            met[key] = min(met.get(key, item["met"]), item["met"])
+            met[key] = max(met.get(key, item["met"]), item["met"])
     return met
 
 
@@ -284,24 +309,25 @@ def idea_states(rows=None):
         if row["item"] not in state["items"]:
             state["items"].append(row["item"])
         state["last_item"] = row["item"]
-    for state in states.values():
+    # An idea the learner read and kept, but has not been tested on, is still scheduled.
+    # A question that was only prepared and never asked is not: they never met it.
+    read = met_dates()
+    for key in read:
+        states.setdefault(key, {"last": None, "streak": 0, "items": [], "attempts": 0, "last_item": None})
+    for key, state in states.items():
+        # The gap runs from the last time they saw the idea at all, so rereading pushes the test back.
+        state["seen"] = max(day for day in (state["last"], read.get(key)) if day)
         gap = ladder[min(state["streak"], len(ladder) - 1)]
-        state["due"] = (dt.date.fromisoformat(state["last"]) + dt.timedelta(days=gap)).isoformat()
-    # An idea the learner read and kept, but has not been tested on, is first tested one gap later.
-    # A question that was only prepared and never asked is not scheduled: they never met it.
-    for key, met in met_dates().items():
-        if key not in states:
-            first = (dt.date.fromisoformat(met) + dt.timedelta(days=ladder[0])).isoformat()
-            states[key] = {"last": None, "streak": 0, "items": [], "attempts": 0, "last_item": None, "due": first}
+        state["due"] = (dt.date.fromisoformat(state["seen"]) + dt.timedelta(days=gap)).isoformat()
     return states
 
 
 def is_delayed(item, rows):
     """A test counts as delayed when the learner last met the idea on an earlier day."""
     key = (item["subject"], item["idea"])
-    earlier = [row for row in rows if idea_key(row) == key]
-    last_met = earlier[-1]["date"] if earlier else met_dates().get(key)
-    return bool(last_met) and last_met < today().isoformat()
+    earlier = [row["date"] for row in rows if idea_key(row) == key]
+    seen = [day for day in (earlier[-1] if earlier else None, met_dates().get(key)) if day]
+    return bool(seen) and max(seen) < today().isoformat()
 
 
 def session_row(session):
@@ -350,6 +376,10 @@ def cmd_add(args):
             raise Problem(f"line {number} is not valid JSON; nothing was added")
         if not isinstance(item, dict):
             raise Problem(f"line {number} is not an object; nothing was added")
+        try:
+            item = fill_computed(item)
+        except Problem as error:
+            raise Problem(f"line {number}: {error}. Nothing was added.")
         bad = item_problems(item)
         if bad:
             raise Problem(f"line {number}: " + "; ".join(bad) + ". Nothing was added.")
@@ -360,6 +390,7 @@ def cmd_add(args):
     path.parent.mkdir(parents=True, exist_ok=True)
     taken = [int(match.group(1)) for match in (re.search(r"-(\d+)$", str(row.get("id", ""))) for row in read_jsonl(path)) if match]
     count = max(taken, default=0)
+    kept = set()
     for item in incoming:
         count += 1
         row = {"id": f"{subject}-{count}", "subject": subject, "subject_name": name, "created": today().isoformat()}
@@ -367,11 +398,13 @@ def cmd_add(args):
             row["met"] = today().isoformat()
         row.update({key: item[key] for key in REQUIRED})
         row["idea"] = slug(item["idea"])
+        kept.add((subject, row["idea"]))
         append_jsonl(path, row)
         print(f"{row['id']}  {row['quality']}  {row['idea']}")
     if args.met:
-        first = today() + dt.timedelta(days=gaps()[0])
-        print(f"first test: {nice_date(first.isoformat())}")
+        states = idea_states()
+        print(f"next test of this material: {nice_date(min(states[key]['due'] for key in kept))}")
+    write_progress()
 
 
 def cmd_record(args):
@@ -402,6 +435,7 @@ def cmd_record(args):
     if args.note:
         row["note"] = args.note
     append_jsonl(home() / "log.jsonl", row)
+    write_progress()
     state = idea_states(rows + [row])[idea_key(row)]
     print(f"recorded {item['id']}: {args.result}; next test of {item['idea']} on {state['due']}")
 
@@ -595,8 +629,52 @@ def git(*args):
     return done.stdout.strip()
 
 
+def is_record_file(path):
+    parts = Path(path).parts
+    if len(parts) == 1:
+        return parts[0] in RECORD_FILES
+    return len(parts) == 3 and parts[0] == "subjects" and parts[2] in SUBJECT_FILES
+
+
+def record_files():
+    found = [name for name in RECORD_FILES if (home() / name).exists()]
+    for name in SUBJECT_FILES:
+        found += sorted(str(path.relative_to(home())) for path in (home() / "subjects").glob(f"*/{name}"))
+    return found
+
+
+def github_repo(remote):
+    match = re.match(r"^(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$", remote)
+    return match.group(1) if match else None
+
+
+def confirm_private(remote, accepted_unverified):
+    """Stop unless the destination is known to be private, or the learner accepted that it cannot be checked."""
+    repo = github_repo(remote)
+    if not repo:
+        if accepted_unverified:
+            return
+        raise Problem(f"cannot check whether {remote} is private. Nothing was pushed. "
+                      "To use it anyway, the learner must agree: sync --enable --accept-unverified")
+    gh = shutil.which("gh")
+    if not gh:
+        raise Problem("the gh command is needed to confirm the repository is private. Nothing was pushed.")
+    done = subprocess.run([gh, "repo", "view", repo, "--json", "isPrivate", "--jq", ".isPrivate"], capture_output=True, text=True)
+    if done.returncode != 0:
+        raise Problem(f"could not confirm that {repo} is private: {done.stderr.strip()}. Nothing was pushed.")
+    if done.stdout.strip() != "true":
+        raise Problem(f"{repo} is not private. Nothing was pushed.")
+
+
+def push_destination():
+    fetch, push = git("remote", "get-url", "origin"), git("remote", "get-url", "--push", "origin")
+    if fetch != push:
+        raise Problem(f"origin fetches from {fetch} and pushes to {push}. They must be the same. Nothing was pushed.")
+    return push
+
+
 def cmd_sync(args):
-    """Push the record, and only to the one remote the learner agreed to."""
+    """Push the record, and only to the one private place the learner agreed to."""
     ensure_home()
     config = read_config()
     if args.disable:
@@ -607,24 +685,36 @@ def cmd_sync(args):
     if args.enable:
         if not (home() / ".git").exists():
             raise Problem(f"{home()} is not a git repository yet")
-        config["sync"] = {"remote": git("remote", "get-url", "origin")}
+        remote = push_destination()
+        confirm_private(remote, args.accept_unverified)
+        config["sync"] = {"remote": remote, "accepted_unverified": bool(args.accept_unverified and not github_repo(remote))}
         write_config(config)
-        print(f"sync is on, to {config['sync']['remote']}")
+        print(f"sync is on, to {remote}")
         return
-    saved = (config.get("sync") or {}).get("remote")
-    if not saved:
+    saved = config.get("sync") or {}
+    if not saved.get("remote"):
         print("sync is off; nothing was pushed")
         return
-    current = git("remote", "get-url", "origin")
-    if current != saved:
-        raise Problem(f"this folder now points at {current}, not the agreed {saved}. Nothing was pushed.")
-    # Named paths only: the record folder may hold files that are not part of the record.
-    present = [name for name in SYNCED if (home() / name).exists()]
-    git("add", "--", *present)
-    if git("status", "--porcelain", "--", *present):
-        git("commit", "-m", f"Learning record, {today().isoformat()}", "--", *present)
-    git("push", "origin", "HEAD")
-    print(f"pushed to {saved}")
+    remote = saved["remote"]
+    current = push_destination()
+    if current != remote:
+        raise Problem(f"this folder now points at {current}, not the agreed {remote}. Nothing was pushed.")
+    confirm_private(remote, saved.get("accepted_unverified"))
+    write_progress()
+    # The record's own files only, by name. The folder may hold other things.
+    git("add", "--", *record_files())
+    tracked = git("ls-files").splitlines()
+    history = git("log", "--name-only", "--format=", "HEAD").splitlines() if git("rev-list", "-n", "1", "--all") else []
+    strangers = sorted({path for path in tracked + history if path and not is_record_file(path)})
+    if strangers:
+        raise Problem("this repository holds files that are not part of the record: " + ", ".join(strangers[:5])
+                      + ". Nothing was pushed. Use a repository that holds only the record.")
+    if git("status", "--porcelain", "--", *record_files()):
+        git("commit", "-m", f"Learning record, {today().isoformat()}", "--", *record_files())
+    branch = git("rev-parse", "--abbrev-ref", "HEAD")
+    # Push to the agreed address itself, never to a remote name that could resolve elsewhere.
+    git("push", remote, f"HEAD:refs/heads/{branch}")
+    print(f"pushed to {remote}")
 
 
 def main(argv=None):
@@ -661,6 +751,8 @@ def main(argv=None):
     sync = sub.add_parser("sync", help="push the record to the agreed private repository, if sync is on")
     sync.add_argument("--enable", action="store_true", help="turn sync on, to this folder's current origin")
     sync.add_argument("--disable", action="store_true")
+    sync.add_argument("--accept-unverified", action="store_true",
+                      help="with --enable: the learner agrees to a destination whose privacy cannot be checked")
     sync.set_defaults(run=cmd_sync)
     args = parser.parse_args(argv)
     try:

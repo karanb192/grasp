@@ -15,8 +15,8 @@ def item(idea, quality, **changes):
         "quality": quality,
         "technique": "practice-case",
         "question": "1,000 at 10% a year, interest added yearly. How much after 2 years?",
-        "answer": "1,210",
-        "rule": "Says 1,210, or says more than 1,200 because the second year earns interest on 1,100.",
+        "answer": "{value}",
+        "rule": "Says {value}, or says more than 1,200 because the second year earns interest on 1,100.",
         "source": "worked out by the script",
         "check": {"kind": "computed", "expr": "round(1000 * 1.1 ** 2)", "expect": 1210},
     }
@@ -114,7 +114,8 @@ class GraspTest(Base):
 
     def test_material_the_learner_kept_comes_due_after_the_first_gap(self):
         out = self.add(item("rule of 72", "recall", technique="retrieval"), met=True).stdout
-        self.assertIn("first test: 5 Dec 2026", out)
+        self.assertIn("next test of this material: 5 Dec 2026", out)
+        self.assertTrue((Path(self.home.name) / "PROGRESS.md").exists())
         early = json.loads(self.run_cli("due", "--json").stdout)
         self.assertEqual(early["due"], [])
         self.assertEqual(early["next_due"], "2026-12-05")
@@ -124,6 +125,15 @@ class GraspTest(Base):
         self.assertEqual(due["due"][0]["unused_items"], ["compound-interest-1"])
         self.assertIn("2026-12-12", self.record(self.session("review"), 1, "got", "no").stdout)
         self.assertIn("| retention | 1 of 1 after a delay |", self.run_cli("progress").stdout)
+
+    def test_rereading_on_the_due_day_is_not_a_retention_test(self):
+        self.add(item("rule of 72", "recall", technique="retrieval"), met=True)
+        self.day = "2026-12-05"
+        out = self.add(item("rule of 72", "understanding"), met=True).stdout
+        self.assertIn("next test of this material: 7 Dec 2026", out)
+        self.assertEqual(json.loads(self.run_cli("due", "--json").stdout)["due"], [])
+        self.record(self.session("review"), 1, "got")
+        self.assertIn("| retention | not tested: needs a delay |", self.run_cli("progress").stdout)
 
     def test_the_target_is_kept_and_shown_on_the_card(self):
         self.add(item("growth on growth", "understanding"))
@@ -148,9 +158,26 @@ class GraspTest(Base):
         bad = item("growth on growth", "understanding", check={"kind": "computed", "expr": "1000 * 1.1 ** 2", "expect": 1200})
         self.assertIn("computed check failed", self.add(bad, ok=False).stderr)
 
-    def test_a_right_sum_beside_a_wrong_written_answer_is_refused(self):
-        bad = item("growth on growth", "understanding", answer="1,200", rule="Says 1,200.")
-        self.assertIn("does not state the computed value", self.add(bad, ok=False).stderr)
+    def test_the_script_writes_the_computed_number_into_the_answer_and_the_rule(self):
+        self.add(item("growth on growth", "understanding"))
+        stored = json.loads(self.items_file().read_text())
+        self.assertEqual(stored["answer"], "1,210")
+        self.assertTrue(stored["rule"].startswith("Says 1,210,"))
+
+    def test_a_computed_answer_written_by_hand_is_refused(self):
+        bad = item("growth on growth", "understanding", answer="1,200")
+        self.assertIn("must contain {value}", self.add(bad, ok=False).stderr)
+        self.assertFalse(self.items_file().exists())
+
+    def test_a_negative_result_keeps_its_sign(self):
+        debt = {"kind": "computed", "expr": "2 - 5", "expect": -3}
+        self.add(item("owing", "understanding", check=debt))
+        self.assertEqual(json.loads(self.items_file().read_text())["answer"], "-3")
+        self.assertIn("ok: 1 items", self.run_cli("validate").stdout)
+        row = json.loads(self.items_file().read_text())
+        row["check"] = {"kind": "computed", "expr": "5 - 2", "expect": 3}
+        self.items_file().write_text(json.dumps(row) + "\n")
+        self.assertIn("does not state the computed value 3", self.run_cli("validate", ok=False).stdout)
 
     def test_a_check_cannot_run_code(self):
         bad = item("x", "understanding", check={"kind": "computed", "expr": "__import__('os').getcwd()", "expect": 1})
@@ -199,9 +226,11 @@ class GraspTest(Base):
         self.assertTrue(self.run_cli("card", session).stdout.startswith("C++"))
         self.assertIn("## C++", self.run_cli("progress").stdout)
 
-    def test_a_subject_in_another_script_is_accepted(self):
-        self.add(item("बचत", "understanding"), subject="चक्रवृद्धि ब्याज")
-        self.assertIn("ok: 1 items", self.run_cli("validate").stdout)
+    def test_words_that_differ_only_by_a_vowel_mark_stay_separate(self):
+        self.add(item("बचत", "understanding"), subject="दिन")
+        self.add(item("बचत", "understanding"), subject="दीन")
+        self.assertEqual(len(list((Path(self.home.name) / "subjects").iterdir())), 2)
+        self.assertIn("ok: 2 items", self.run_cli("validate").stdout)
 
     def test_validate_reports_a_log_line_for_an_unknown_item(self):
         self.add(item("growth on growth", "understanding"))
@@ -240,30 +269,76 @@ class SyncTest(Base):
         self.git(self.home.name, "config", "user.name", "Learner")
         self.git(self.home.name, "remote", "add", "origin", remote)
 
+    def enable(self, ok=True):
+        return self.run_cli("sync", "--enable", "--accept-unverified", ok=ok)
+
     def test_nothing_is_pushed_until_the_learner_turns_sync_on(self):
         remote = self.make_remote()
         self.make_record_repo(remote)
         self.assertIn("sync is off", self.run_cli("sync").stdout)
         self.assertEqual(self.git(remote, "branch", "--list"), "")
 
+    def test_a_destination_that_cannot_be_checked_needs_the_learners_agreement(self):
+        self.make_record_repo(self.make_remote())
+        done = self.run_cli("sync", "--enable", ok=False)
+        self.assertIn("cannot check whether", done.stderr)
+        self.assertIn("sync is off", self.run_cli("sync").stdout)
+
     def test_sync_pushes_the_record_and_leaves_other_files_alone(self):
         remote = self.make_remote()
         self.make_record_repo(remote)
         (Path(self.home.name) / "private.txt").write_text("not part of the record")
-        self.run_cli("sync", "--enable")
+        (Path(self.home.name) / "subjects" / "compound-interest" / "diary.md").write_text("not part of the record")
+        self.enable()
         self.assertIn("pushed to", self.run_cli("sync").stdout)
-        pushed = self.git(remote, "ls-tree", "-r", "--name-only", "main")
+        pushed = self.git(remote, "ls-tree", "-r", "--name-only", "main").splitlines()
         self.assertIn("subjects/compound-interest/items.jsonl", pushed)
+        self.assertIn("PROGRESS.md", pushed)
         self.assertNotIn("private.txt", pushed)
+        self.assertNotIn("subjects/compound-interest/diary.md", pushed)
+
+    def test_sync_refuses_a_repository_that_already_holds_other_files(self):
+        remote = self.make_remote()
+        self.make_record_repo(remote)
+        (Path(self.home.name) / "private.txt").write_text("committed earlier")
+        self.git(self.home.name, "add", "private.txt")
+        self.git(self.home.name, "commit", "-q", "-m", "earlier work")
+        self.git(self.home.name, "rm", "-q", "private.txt")
+        self.git(self.home.name, "commit", "-q", "-m", "remove it")
+        self.enable()
+        done = self.run_cli("sync", ok=False)
+        self.assertIn("not part of the record: private.txt", done.stderr)
+        self.assertEqual(self.git(remote, "branch", "--list"), "")
 
     def test_sync_refuses_a_remote_other_than_the_agreed_one(self):
         remote, other = self.make_remote(), self.make_remote()
         self.make_record_repo(remote)
-        self.run_cli("sync", "--enable")
+        self.enable()
         self.git(self.home.name, "remote", "set-url", "origin", other)
         done = self.run_cli("sync", ok=False)
         self.assertIn("Nothing was pushed", done.stderr)
         self.assertEqual(self.git(other, "branch", "--list"), "")
+
+    def test_sync_refuses_when_origin_pushes_somewhere_else(self):
+        remote, other = self.make_remote(), self.make_remote()
+        self.make_record_repo(remote)
+        self.enable()
+        self.git(self.home.name, "remote", "set-url", "--push", "origin", other)
+        done = self.run_cli("sync", ok=False)
+        self.assertIn("They must be the same", done.stderr)
+        self.assertEqual(self.git(other, "branch", "--list"), "")
+
+    def test_a_github_repository_that_is_not_private_is_refused(self):
+        self.make_record_repo("https://github.com/someone/record.git")
+        tools = tempfile.TemporaryDirectory()
+        self.addCleanup(tools.cleanup)
+        fake = Path(tools.name) / "gh"
+        fake.write_text("#!/bin/sh\necho false\n")
+        fake.chmod(0o755)
+        env = dict(os.environ, GRASP_HOME=self.home.name, GRASP_TODAY=self.day, PATH=tools.name + os.pathsep + os.environ["PATH"])
+        done = subprocess.run([sys.executable, str(SCRIPT), "sync", "--enable", "--accept-unverified"], capture_output=True, text=True, env=env)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("someone/record is not private", done.stderr)
 
 
 if __name__ == "__main__":

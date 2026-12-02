@@ -90,7 +90,8 @@ config.json                     the gaps between tests, in days
 
 After your first session the skill offers to keep this folder in a private GitHub
 repository. It never asks before that, and never creates one without a yes. Once you agree,
-only the record's own files are pushed, and only to the address you agreed to.
+only the record's own files are pushed, only to the address you agreed to, and only while
+that repository is still private.
 
 ## The model behind it
 
