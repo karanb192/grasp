@@ -88,10 +88,10 @@ PROGRESS.md                     rebuilt after each session
 config.json                     the gaps between tests, in days
 ```
 
-After your first session the skill offers to keep this folder in a private GitHub
-repository. It never asks before that, and never creates one without a yes. Once you agree,
-only the record's own files are pushed, only to the address you agreed to, and only while
-that repository is still private.
+The record stays on your machine. The skill never uploads it and never runs `git` in it.
+It is an ordinary folder, so you can copy it or keep it in a private repository yourself.
+The script only writes into a folder it created: it refuses one that already holds other
+files.
 
 ## The model behind it
 
@@ -104,6 +104,8 @@ source. A short copy is in
 - No one has used it for three weeks yet, so the claim that it keeps helping is untested.
 - How reliably an agent grades open answers against a written rule has not been measured.
 - The gaps between tests (2, 7, 21 and 60 days) are starting values, not findings.
+- Backing the record up to a private repository is not built. An earlier attempt was
+  removed because it could not yet guarantee what was sent and where.
 
 ## Develop
 

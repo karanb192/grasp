@@ -23,7 +23,8 @@ python3 <this skill's folder>/scripts/grasp.py <subcommand>
 ```
 
 It is called `grasp.py` below. `grasp.py home` creates the record folder on first use
-(`~/grasp-record`, or `$GRASP_HOME`) and prints its path. There is no other setup.
+(`~/grasp-record`, or `$GRASP_HOME`, which must be a new or empty folder) and prints its
+path. There is no other setup.
 
 ## Rules for every command
 
@@ -90,8 +91,6 @@ If a request fits two, ask one short question.
 5. **One next step.** Pick from the gap: a sure-and-wrong answer first, then a miss, then a
    right-but-unsure answer. Offer it as `learn <that idea>`. If nothing was missed, say so
    plainly and point at the delayed test, which is the part that has not been tested.
-6. **After their first ever session**, and only then, offer in one line to keep the record in
-   a private GitHub repository. See "Keeping the record in a repository".
 
 ## learn
 
@@ -158,29 +157,13 @@ If a request fits two, ask one short question.
 Run `grasp.py progress` and show its output. Add one line: the weakest row, and the command
 that would work on it. Change nothing.
 
-## Keeping the record in a repository
+## The record stays on this machine
 
-Offer this once, after the first session, never before it. Only on a clear yes:
-
-```
-cd "$(python3 <this skill's folder>/scripts/grasp.py home)"
-git init -b main
-gh repo create <name they choose> --private --source .
-gh repo view --json isPrivate,url
-python3 <this skill's folder>/scripts/grasp.py sync --enable
-python3 <this skill's folder>/scripts/grasp.py sync
-```
-
-Go on to `sync --enable` only if `gh repo view` shows `"isPrivate": true` and the address
-they expect. Never run `git add`, `git commit` or `git push` in the record folder yourself.
-`grasp.py sync` is the only thing that pushes, and it does nothing when sync is off. Each
-time, it checks that the repository is still private, pushes to the saved address itself,
-sends only the record's own files, and refuses if the repository holds anything else or
-points anywhere else. A destination that is not on GitHub cannot be checked; use one only
-if the learner says so in words, with `sync --enable --accept-unverified`. If a step fails,
-say what failed; the local folder is still complete.
+The record folder is plain files that only `grasp.py` writes. Do not run `git` in it, do not
+upload it, and do not offer to. If the learner asks how to back it up, tell them it is an
+ordinary folder they can copy or put in a private repository themselves. `grasp.py` refuses
+to use a folder that already holds other files, so never point `GRASP_HOME` at a project.
 
 ## Before you finish any session
 
-Run `grasp.py validate`. If it reports a problem, tell the learner what is affected. Then
-run `grasp.py sync`.
+Run `grasp.py validate`. If it reports a problem, tell the learner what is affected.

@@ -13,8 +13,6 @@ import operator
 import os
 import re
 import secrets
-import shutil
-import subprocess
 import sys
 import unicodedata
 from pathlib import Path
@@ -44,9 +42,8 @@ CHECK_KINDS = ["computed", "source", "observable", "none"]
 COMMANDS = ["check", "learn", "keep", "review"]
 DEFAULT_GAPS = [2, 7, 21, 60]
 REQUIRED = ["idea", "quality", "technique", "question", "answer", "rule", "source", "check"]
-RECORD_FILES = ["log.jsonl", "PROGRESS.md", "config.json"]
-SUBJECT_FILES = ["map.md", "items.jsonl"]
 PLACEHOLDER = "{value}"
+MARKER = ".grasp"
 
 
 class Problem(Exception):
@@ -74,10 +71,16 @@ def slug(text):
 
 
 def ensure_home():
+    """Use the record folder only if this script made it. It never writes into a folder it does not own."""
     root = home()
-    if (root / "skills" / "grasp" / "SKILL.md").exists():
-        raise Problem(f"{root} holds the skill's own source. Set GRASP_HOME to a different folder for your record.")
-    (root / "subjects").mkdir(parents=True, exist_ok=True)
+    marker = root / MARKER
+    if not marker.exists():
+        if root.exists() and any(root.iterdir()):
+            raise Problem(f"{root} already holds other files and was not made by grasp. "
+                          "Nothing was written. Set GRASP_HOME to an empty or new folder.")
+        root.mkdir(parents=True, exist_ok=True)
+        marker.write_text("This folder is a grasp learning record. The grasp skill rebuilds PROGRESS.md and appends to log.jsonl.\n")
+    (root / "subjects").mkdir(exist_ok=True)
     if not (root / "config.json").exists():
         write_config({"version": 1, "gaps_days": DEFAULT_GAPS})
     log = root / "log.jsonl"
@@ -622,101 +625,6 @@ def cmd_validate(args):
     print(f"ok: {len(items)} items, {len(attempts())} attempts")
 
 
-def git(*args):
-    done = subprocess.run(["git", "-C", str(home()), *args], capture_output=True, text=True)
-    if done.returncode != 0:
-        raise Problem(f"git {' '.join(args)} failed: {done.stderr.strip() or done.stdout.strip()}")
-    return done.stdout.strip()
-
-
-def is_record_file(path):
-    parts = Path(path).parts
-    if len(parts) == 1:
-        return parts[0] in RECORD_FILES
-    return len(parts) == 3 and parts[0] == "subjects" and parts[2] in SUBJECT_FILES
-
-
-def record_files():
-    found = [name for name in RECORD_FILES if (home() / name).exists()]
-    for name in SUBJECT_FILES:
-        found += sorted(str(path.relative_to(home())) for path in (home() / "subjects").glob(f"*/{name}"))
-    return found
-
-
-def github_repo(remote):
-    match = re.match(r"^(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$", remote)
-    return match.group(1) if match else None
-
-
-def confirm_private(remote, accepted_unverified):
-    """Stop unless the destination is known to be private, or the learner accepted that it cannot be checked."""
-    repo = github_repo(remote)
-    if not repo:
-        if accepted_unverified:
-            return
-        raise Problem(f"cannot check whether {remote} is private. Nothing was pushed. "
-                      "To use it anyway, the learner must agree: sync --enable --accept-unverified")
-    gh = shutil.which("gh")
-    if not gh:
-        raise Problem("the gh command is needed to confirm the repository is private. Nothing was pushed.")
-    done = subprocess.run([gh, "repo", "view", repo, "--json", "isPrivate", "--jq", ".isPrivate"], capture_output=True, text=True)
-    if done.returncode != 0:
-        raise Problem(f"could not confirm that {repo} is private: {done.stderr.strip()}. Nothing was pushed.")
-    if done.stdout.strip() != "true":
-        raise Problem(f"{repo} is not private. Nothing was pushed.")
-
-
-def push_destination():
-    fetch, push = git("remote", "get-url", "origin"), git("remote", "get-url", "--push", "origin")
-    if fetch != push:
-        raise Problem(f"origin fetches from {fetch} and pushes to {push}. They must be the same. Nothing was pushed.")
-    return push
-
-
-def cmd_sync(args):
-    """Push the record, and only to the one private place the learner agreed to."""
-    ensure_home()
-    config = read_config()
-    if args.disable:
-        config.pop("sync", None)
-        write_config(config)
-        print("sync is off")
-        return
-    if args.enable:
-        if not (home() / ".git").exists():
-            raise Problem(f"{home()} is not a git repository yet")
-        remote = push_destination()
-        confirm_private(remote, args.accept_unverified)
-        config["sync"] = {"remote": remote, "accepted_unverified": bool(args.accept_unverified and not github_repo(remote))}
-        write_config(config)
-        print(f"sync is on, to {remote}")
-        return
-    saved = config.get("sync") or {}
-    if not saved.get("remote"):
-        print("sync is off; nothing was pushed")
-        return
-    remote = saved["remote"]
-    current = push_destination()
-    if current != remote:
-        raise Problem(f"this folder now points at {current}, not the agreed {remote}. Nothing was pushed.")
-    confirm_private(remote, saved.get("accepted_unverified"))
-    write_progress()
-    # The record's own files only, by name. The folder may hold other things.
-    git("add", "--", *record_files())
-    tracked = git("ls-files").splitlines()
-    history = git("log", "--name-only", "--format=", "HEAD").splitlines() if git("rev-list", "-n", "1", "--all") else []
-    strangers = sorted({path for path in tracked + history if path and not is_record_file(path)})
-    if strangers:
-        raise Problem("this repository holds files that are not part of the record: " + ", ".join(strangers[:5])
-                      + ". Nothing was pushed. Use a repository that holds only the record.")
-    if git("status", "--porcelain", "--", *record_files()):
-        git("commit", "-m", f"Learning record, {today().isoformat()}", "--", *record_files())
-    branch = git("rev-parse", "--abbrev-ref", "HEAD")
-    # Push to the agreed address itself, never to a remote name that could resolve elsewhere.
-    git("push", remote, f"HEAD:refs/heads/{branch}")
-    print(f"pushed to {remote}")
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="grasp.py", description="The record keeper for the grasp skill.")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -748,12 +656,6 @@ def main(argv=None):
     due.set_defaults(run=cmd_due)
     sub.add_parser("progress", help="rebuild and print the progress page").set_defaults(run=cmd_progress)
     sub.add_parser("validate", help="check every item and the log").set_defaults(run=cmd_validate)
-    sync = sub.add_parser("sync", help="push the record to the agreed private repository, if sync is on")
-    sync.add_argument("--enable", action="store_true", help="turn sync on, to this folder's current origin")
-    sync.add_argument("--disable", action="store_true")
-    sync.add_argument("--accept-unverified", action="store_true",
-                      help="with --enable: the learner agrees to a destination whose privacy cannot be checked")
-    sync.set_defaults(run=cmd_sync)
     args = parser.parse_args(argv)
     try:
         return args.run(args) or 0

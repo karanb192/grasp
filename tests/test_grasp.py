@@ -243,102 +243,19 @@ class GraspTest(Base):
         self.assertEqual(done.returncode, 1)
         self.assertIn("unknown item 'nope'", done.stdout)
 
-    def test_the_skills_own_source_folder_is_refused_as_a_record_folder(self):
-        marker = Path(self.home.name) / "skills" / "grasp"
-        marker.mkdir(parents=True)
-        (marker / "SKILL.md").write_text("x")
-        self.assertIn("holds the skill's own source", self.run_cli("home", ok=False).stderr)
+    def test_a_folder_that_already_holds_other_files_is_never_written_to(self):
+        notes = Path(self.home.name) / "PROGRESS.md"
+        notes.write_text("my own notes")
+        done = self.add(item("growth on growth", "understanding"), met=True, ok=False)
+        self.assertIn("was not made by grasp", done.stderr)
+        self.assertEqual(notes.read_text(), "my own notes")
+        self.assertEqual(sorted(p.name for p in Path(self.home.name).iterdir()), ["PROGRESS.md"])
 
-
-class SyncTest(Base):
-    def git(self, where, *args):
-        done = subprocess.run(["git", "-C", str(where), *args], capture_output=True, text=True)
-        self.assertEqual(done.returncode, 0, done.stderr)
-        return done.stdout.strip()
-
-    def make_remote(self):
-        remote = tempfile.TemporaryDirectory()
-        self.addCleanup(remote.cleanup)
-        self.git(remote.name, "init", "-q", "--bare", "-b", "main")
-        return remote.name
-
-    def make_record_repo(self, remote):
+    def test_a_folder_grasp_made_keeps_working_after_other_files_appear(self):
         self.add(item("growth on growth", "understanding"))
-        self.git(self.home.name, "init", "-q", "-b", "main")
-        self.git(self.home.name, "config", "user.email", "learner@example.com")
-        self.git(self.home.name, "config", "user.name", "Learner")
-        self.git(self.home.name, "remote", "add", "origin", remote)
-
-    def enable(self, ok=True):
-        return self.run_cli("sync", "--enable", "--accept-unverified", ok=ok)
-
-    def test_nothing_is_pushed_until_the_learner_turns_sync_on(self):
-        remote = self.make_remote()
-        self.make_record_repo(remote)
-        self.assertIn("sync is off", self.run_cli("sync").stdout)
-        self.assertEqual(self.git(remote, "branch", "--list"), "")
-
-    def test_a_destination_that_cannot_be_checked_needs_the_learners_agreement(self):
-        self.make_record_repo(self.make_remote())
-        done = self.run_cli("sync", "--enable", ok=False)
-        self.assertIn("cannot check whether", done.stderr)
-        self.assertIn("sync is off", self.run_cli("sync").stdout)
-
-    def test_sync_pushes_the_record_and_leaves_other_files_alone(self):
-        remote = self.make_remote()
-        self.make_record_repo(remote)
-        (Path(self.home.name) / "private.txt").write_text("not part of the record")
-        (Path(self.home.name) / "subjects" / "compound-interest" / "diary.md").write_text("not part of the record")
-        self.enable()
-        self.assertIn("pushed to", self.run_cli("sync").stdout)
-        pushed = self.git(remote, "ls-tree", "-r", "--name-only", "main").splitlines()
-        self.assertIn("subjects/compound-interest/items.jsonl", pushed)
-        self.assertIn("PROGRESS.md", pushed)
-        self.assertNotIn("private.txt", pushed)
-        self.assertNotIn("subjects/compound-interest/diary.md", pushed)
-
-    def test_sync_refuses_a_repository_that_already_holds_other_files(self):
-        remote = self.make_remote()
-        self.make_record_repo(remote)
-        (Path(self.home.name) / "private.txt").write_text("committed earlier")
-        self.git(self.home.name, "add", "private.txt")
-        self.git(self.home.name, "commit", "-q", "-m", "earlier work")
-        self.git(self.home.name, "rm", "-q", "private.txt")
-        self.git(self.home.name, "commit", "-q", "-m", "remove it")
-        self.enable()
-        done = self.run_cli("sync", ok=False)
-        self.assertIn("not part of the record: private.txt", done.stderr)
-        self.assertEqual(self.git(remote, "branch", "--list"), "")
-
-    def test_sync_refuses_a_remote_other_than_the_agreed_one(self):
-        remote, other = self.make_remote(), self.make_remote()
-        self.make_record_repo(remote)
-        self.enable()
-        self.git(self.home.name, "remote", "set-url", "origin", other)
-        done = self.run_cli("sync", ok=False)
-        self.assertIn("Nothing was pushed", done.stderr)
-        self.assertEqual(self.git(other, "branch", "--list"), "")
-
-    def test_sync_refuses_when_origin_pushes_somewhere_else(self):
-        remote, other = self.make_remote(), self.make_remote()
-        self.make_record_repo(remote)
-        self.enable()
-        self.git(self.home.name, "remote", "set-url", "--push", "origin", other)
-        done = self.run_cli("sync", ok=False)
-        self.assertIn("They must be the same", done.stderr)
-        self.assertEqual(self.git(other, "branch", "--list"), "")
-
-    def test_a_github_repository_that_is_not_private_is_refused(self):
-        self.make_record_repo("https://github.com/someone/record.git")
-        tools = tempfile.TemporaryDirectory()
-        self.addCleanup(tools.cleanup)
-        fake = Path(tools.name) / "gh"
-        fake.write_text("#!/bin/sh\necho false\n")
-        fake.chmod(0o755)
-        env = dict(os.environ, GRASP_HOME=self.home.name, GRASP_TODAY=self.day, PATH=tools.name + os.pathsep + os.environ["PATH"])
-        done = subprocess.run([sys.executable, str(SCRIPT), "sync", "--enable", "--accept-unverified"], capture_output=True, text=True, env=env)
-        self.assertEqual(done.returncode, 2)
-        self.assertIn("someone/record is not private", done.stderr)
+        (Path(self.home.name) / "private.txt").write_text("mine")
+        self.assertIn("ok: 1 items", self.run_cli("validate").stdout)
+        self.assertEqual((Path(self.home.name) / "private.txt").read_text(), "mine")
 
 
 if __name__ == "__main__":
