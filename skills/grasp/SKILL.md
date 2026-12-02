@@ -99,9 +99,10 @@ If a request fits two, ask one short question.
 1. **Target.** Ask what they want to be able to do, how well (awareness, working knowledge or
    mastery, in plain words), and for how long they need it. Name the test that would prove
    it. `grasp.py start learn "<subject>" --target "<their words>"`.
-2. **Place the subject.** Write `subjects/<subject>/map.md` in the learning folder from the
-   concept card in the model: start with the question they came for and leave what does not
-   matter blank. Show it in a few lines.
+2. **Place the subject.** Write the map from the concept card in the model: start with the
+   question they came for and leave what does not matter blank. Save it by piping the text
+   to `grasp.py map "<subject>"`, and show it in a few lines. Update it the same way when
+   they learn something that changes it.
 3. **Name the sources.** Say what will explain, what will set practice and what will mark.
    If you are all three, say so, and lean on independent checks.
 4. **Try first.** Ask a question before you explain anything.
@@ -159,8 +160,8 @@ that would work on it. Change nothing.
 
 ## The record stays on this machine
 
-The record folder is plain files that only `grasp.py` writes. Do not run `git` in it, do not
-upload it, and do not offer to. If the learner asks how to back it up, tell them it is an
+The record folder is plain files that only `grasp.py` writes: never create or edit a file in
+it yourself. Do not run `git` in it, do not upload it, and do not offer to. If the learner asks how to back it up, tell them it is an
 ordinary folder they can copy or put in a private repository themselves. `grasp.py` refuses
 to use a folder that already holds other files, so never point `GRASP_HOME` at a project.
 

@@ -44,6 +44,7 @@ DEFAULT_GAPS = [2, 7, 21, 60]
 REQUIRED = ["idea", "quality", "technique", "question", "answer", "rule", "source", "check"]
 PLACEHOLDER = "{value}"
 MARKER = ".grasp"
+MARKER_TEXT = "This folder is a grasp learning record. The grasp skill rebuilds PROGRESS.md and appends to log.jsonl.\n"
 
 
 class Problem(Exception):
@@ -70,16 +71,24 @@ def slug(text):
     return out
 
 
+def owns(root):
+    """True only for a folder this script marked: a plain file with exactly our text, not a link or a folder."""
+    marker = root / MARKER
+    try:
+        return marker.is_file() and not marker.is_symlink() and marker.read_text() == MARKER_TEXT
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
 def ensure_home():
     """Use the record folder only if this script made it. It never writes into a folder it does not own."""
     root = home()
-    marker = root / MARKER
-    if not marker.exists():
-        if root.exists() and any(root.iterdir()):
+    if not owns(root):
+        if root.is_symlink() or (root.exists() and (not root.is_dir() or any(root.iterdir()))):
             raise Problem(f"{root} already holds other files and was not made by grasp. "
                           "Nothing was written. Set GRASP_HOME to an empty or new folder.")
         root.mkdir(parents=True, exist_ok=True)
-        marker.write_text("This folder is a grasp learning record. The grasp skill rebuilds PROGRESS.md and appends to log.jsonl.\n")
+        (root / MARKER).write_text(MARKER_TEXT)
     (root / "subjects").mkdir(exist_ok=True)
     if not (root / "config.json").exists():
         write_config({"version": 1, "gaps_days": DEFAULT_GAPS})
@@ -410,6 +419,18 @@ def cmd_add(args):
     write_progress()
 
 
+def cmd_map(args):
+    """Save the subject's map. The agent writes the words; the script puts them in the record."""
+    ensure_home()
+    text = Path(args.file).read_text() if args.file else sys.stdin.read()
+    if not text.strip():
+        raise Problem("the map is empty; nothing was saved")
+    path = home() / "subjects" / slug(args.subject.strip()) / "map.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text if text.endswith("\n") else text + "\n")
+    print(path)
+
+
 def cmd_record(args):
     ensure_home()
     session = session_row(args.session)
@@ -639,6 +660,10 @@ def main(argv=None):
     add.add_argument("--file")
     add.add_argument("--met", action="store_true", help="the learner has read this material today and asked to keep it")
     add.set_defaults(run=cmd_add)
+    subject_map = sub.add_parser("map", help="save a subject's map, read from stdin")
+    subject_map.add_argument("subject")
+    subject_map.add_argument("--file")
+    subject_map.set_defaults(run=cmd_map)
     record = sub.add_parser("record", help="record one attempt")
     record.add_argument("session")
     record.add_argument("item")

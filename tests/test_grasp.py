@@ -251,6 +251,23 @@ class GraspTest(Base):
         self.assertEqual(notes.read_text(), "my own notes")
         self.assertEqual(sorted(p.name for p in Path(self.home.name).iterdir()), ["PROGRESS.md"])
 
+    def test_a_stray_file_with_the_markers_name_does_not_make_a_folder_ours(self):
+        notes = Path(self.home.name) / "PROGRESS.md"
+        notes.write_text("my own notes")
+        (Path(self.home.name) / ".grasp").mkdir()
+        self.assertIn("was not made by grasp", self.run_cli("progress", ok=False).stderr)
+        (Path(self.home.name) / ".grasp").rmdir()
+        (Path(self.home.name) / ".grasp").write_text("something else")
+        self.assertIn("was not made by grasp", self.run_cli("progress", ok=False).stderr)
+        self.assertEqual(notes.read_text(), "my own notes")
+
+    def test_the_subject_map_is_saved_through_the_script(self):
+        out = self.run_cli("map", "C++", stdin="# C++\n\nWhere it fits: compiled languages.").stdout.strip()
+        saved = Path(self.home.name) / "subjects" / "c-plus-plus" / "map.md"
+        self.assertEqual(Path(out).resolve(), saved.resolve())
+        self.assertTrue(saved.read_text().startswith("# C++"))
+        self.assertIn("the map is empty", self.run_cli("map", "C++", stdin="  ", ok=False).stderr)
+
     def test_a_folder_grasp_made_keeps_working_after_other_files_appear(self):
         self.add(item("growth on growth", "understanding"))
         (Path(self.home.name) / "private.txt").write_text("mine")
