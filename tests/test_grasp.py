@@ -6,7 +6,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills" / "grasp" / "scripts" / "grasp.py"
+SKILL = Path(__file__).resolve().parents[1] / "skills" / "grasp"
+SCRIPT = SKILL / "scripts" / "grasp.py"
+
+
+def example_set():
+    """The example items in the reference, exactly as an agent would copy them."""
+    block = (SKILL / "references" / "items.md").read_text().split("## An example set")[1].split("```")[1]
+    return [json.loads(line) for line in block.splitlines() if line.strip()]
 
 
 def item(idea, quality, **changes):
@@ -68,6 +75,33 @@ class GraspTest(Base):
         self.assertIn("next test: 5 Dec 2026", card)
         self.assertIn("Nothing is due today", self.run_cli("due").stdout)
         self.assertTrue((Path(self.home.name) / "PROGRESS.md").exists())
+
+    def test_the_reference_example_set_is_accepted_and_opens_with_a_judgment_pair(self):
+        rows = example_set()
+        self.add(*rows)
+        first, second, third = rows[:3]
+        # The model's judgment test is two similar cases; a changed detail is not a new surface.
+        self.assertEqual((first["quality"], second["quality"]), ("judgment", "judgment"))
+        self.assertEqual(first["idea"], second["idea"])
+        self.assertEqual(third["quality"], "application")
+        for row in rows:
+            if "says" in row["rule"].lower():
+                self.assertRegex(row["question"].lower(), r"what decides|why|how do you know|tell")
+
+    def test_a_check_that_stops_after_the_opening_pair_still_gives_a_card(self):
+        self.add(*example_set())
+        check = self.session()
+        self.record(check, 1, "got", "yes", "--note", "picked B, gave the reason")
+        self.record(check, 2, "missed", "yes", "--note", "picked B again")
+        card = self.run_cli("card", check).stdout
+        self.assertIn("you got            1 of 2", card)
+        self.assertIn("sure and wrong: 1", card)
+        self.assertIn("application", card.split("not tested today:")[1])
+        learn = self.session("learn")
+        self.record(learn, 3, "got", "no")
+        progress = self.run_cli("progress").stdout
+        self.assertIn("| judgment | 1 of 2 | missed on 2026-12-03 |", progress)
+        self.assertIn("| application | 1 of 1 | got it on 2026-12-03 |", progress)
 
     def test_a_pass_after_a_delay_widens_the_gap_and_a_miss_resets_it(self):
         self.add(item("growth on growth", "understanding"), item("growth on growth", "application"))

@@ -7,21 +7,31 @@ It works in any agent that reads skills, such as Claude Code or Codex.
 
 ## What a first session looks like
 
-You type `check compound interest`. It asks what you want to be able to do, then asks a few
-questions, one at a time, and after each one asks whether you were sure. At the end you get
-a card like this, built by a script from what was recorded:
+You type `check compound interest`. It asks what you want to be able to do. Then:
+
+1. **Two decisions.** It asks you to make a decision, then the same decision with one detail
+   changed. With each answer you say what decides it and whether you are sure. It tells you
+   nothing yet.
+2. **You find the detail.** Before it reveals anything, it asks which detail differs
+   between the two cases and why that changes the answer, or does not.
+3. **The reveal.** Both answers, each with how it was checked. Here a script worked out the
+   number, so you are not taking the agent's word.
+4. **Your own case.** The next question is set in what you said you want to do. If you were
+   sure and wrong in step 1, it first offers to work on that now.
+5. **The card**, built by a script from what was recorded:
 
 ```
 compound interest                       check · 3 Dec 2026
 
   target: compare two loan offers
 
-  you were sure of   3 of 4
-  you got            3 of 4
+  you were sure of   4 of 5
+  you got            4 of 5
 
   judgment       got it  picked B, gave the reason
-  application    missed  picked B again  (you were sure)
-  understanding  got it  said 1,210  (you were not sure)
+  judgment       missed  picked B again  (you were sure)
+  application    got it  worked out 11,268, said the same  (you were not sure)
+  understanding  got it  said 1,210
   articulation   got it  clear, no jargon
 
   one question per row: a first reading, not a verdict.
@@ -30,7 +40,7 @@ compound interest                       check · 3 Dec 2026
   right but not sure: 1. Worth one more look.
   not tested today: retention, connection, recall, fluent-performance
   retention can only be tested after a delay.
-  1 of 4 answer keys had no independent check. Treat those results as provisional.
+  1 of 5 answer keys had no independent check. Treat those results as provisional.
   next test: 5 Dec 2026. To take it, say: review
 ```
 

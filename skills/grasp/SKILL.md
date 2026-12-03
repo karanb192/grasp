@@ -28,10 +28,12 @@ path. There is no other setup.
 
 ## Rules for every command
 
-1. **Ask before you tell.** One question per message. End the message at the question and wait.
-2. **Take confidence before the reveal.** After each answer, ask "Sure, or not sure?" unless
-   they already said. Record it. A confident mistake and a lucky guess must both stay visible.
-3. **Store the question before you ask it.** Every question is an item added with
+1. **Ask before you tell.** One decision per message, asked in full: when the item's rule
+   wants a reason, the question asks for one. End the message at the question and wait.
+2. **Take confidence before the reveal.** End each graded question with "Say sure or not
+   sure with your answer." If they leave it out, ask once before you say anything about the answer.
+   Record it. A confident mistake and a lucky guess must both stay visible.
+3. **Store the question before you ask it.** Every graded question is an item added with
    `grasp.py add`, so its answer key was checked before the learner saw it. Write items as
    [references/items.md](references/items.md) says. Each item must make sense alone, because
    a review may ask it weeks later with nothing around it.
@@ -67,30 +69,50 @@ If a request fits two, ask one short question.
 
 ## check
 
-"Do I really know this?" A test, with feedback after each answer and no lesson.
+"Do I really know this?" A test with feedback. It teaches nothing unless they ask.
 
 1. **Target.** Work out from the request what they want to be able to do. If a different
    target would change the questions, ask once: "What do you want to be able to do with this?"
    Then `grasp.py start check "<subject>" --target "<their words>"`. Keep the session id.
-2. **Write five items** and add them. Open with a decision worth thinking about, then the
-   same decision with one detail changed, so the first two minutes are interesting even to
-   someone who gets everything right. A good default set, bent to the target:
-   - a decision between two similar cases (judgment)
-   - the same decision with one detail changed (application)
-   - a prediction for a case they have not seen (understanding)
-   - what it is like, unlike, and depends on (connection)
-   - an explanation for a beginner (articulation)
-3. **Ask them one at a time.** After each answer: take confidence, grade by the rule, record
-   the attempt with a `--note` of at most 60 characters that says what they did, then give
-   the answer and how it was checked in one or two lines. The opening pair is the exception:
-   ask the second decision before you reveal anything about the first, so both are unaided.
-   Then give both answers and ask what made them change or keep their choice. When an item's
-   check is `observable`, have them do it and add `--observed` to the record.
-4. **Show the card.** Run `grasp.py card <session>` and print its output unchanged in a code
+2. **Write the opening pair** and add it. Write nothing else yet, so the first question
+   arrives fast. The pair is the model's test for judgment: a decision worth thinking about,
+   then the same decision with one detail changed. Both items are `judgment`, share one
+   `idea`, and use `contrasting-cases`. [references/items.md](references/items.md) says what
+   makes a good pair.
+3. **Ask the pair, and reveal nothing.** Ask the first. Decide `got` or `missed` from its
+   rule and record it, without saying whether it was right. Ask the second the same way.
+   Both answers are now unaided and graded. What happens next changes neither result.
+4. **Let them find the deciding detail.** Before any answer is revealed, ask one question:
+   which single detail differs between the two cases, and why does it change the answer or
+   leave it the same? Skip this when their two answers already said it. If they cannot see
+   it, ask one narrower question that points at the place their two answers disagree, and
+   give away nothing. Then go on, whatever they say.
+5. **Reveal both.** Give each answer and how it was checked, in one or two lines. Say
+   plainly what they did: what they got unaided, and what they found once asked.
+6. **A sure and wrong answer in the pair is a mistaken belief, and it comes first.** Offer
+   once: work on it now, or carry on with the check. If they choose now, print the card
+   (step 9), then run `learn` on the same subject with the same target. Ask only what its
+   step 1 still needs, and skip its step 4: the pair was their first try.
+7. **Write the next three items** from what the pair showed, and add them:
+   - Always one `application` item: a case that looks different on the surface, set in what
+     they said they want to do.
+   - If they missed in the pair, one `understanding` item a step beneath the miss: a
+     prediction on the simplest case of the same idea, to find the first step that goes
+     wrong.
+   - Fill the rest from understanding (a prediction for a case they have not seen),
+     connection (what it is like, unlike, and depends on) and articulation (an explanation
+     for a beginner), choosing what their target needs.
+8. **Ask them one at a time.** After each answer: grade by the rule, record the attempt, then
+   give the answer and how it was checked in one or two lines.
+9. **Show the card.** Run `grasp.py card <session>` and print its output unchanged in a code
    block.
-5. **One next step.** Pick from the gap: a sure-and-wrong answer first, then a miss, then a
-   right-but-unsure answer. Offer it as `learn <that idea>`. If nothing was missed, say so
-   plainly and point at the delayed test, which is the part that has not been tested.
+10. **One next step.** Pick from the gap: a sure and wrong answer first, then a miss, then a
+    right but unsure answer. Offer it as `learn <that idea>`. If nothing was missed, say so
+    plainly and point at the delayed test, which is the part that has not been tested.
+
+Every `record` in a check carries a `--note` of at most 60 characters that says what they
+did. An item whose check is `observable` is the one that waits: decide its result when they
+answer, have them look at the reveal, then record it with `--observed`.
 
 ## learn
 
@@ -151,7 +173,7 @@ If a request fits two, ask one short question.
    the same idea in a different setting and add it under the same `idea` name, so the test
    is of the idea and not of the old question. Mix subjects and ideas. Ask recall items with
    no cue.
-4. Ask, take confidence, grade, give the answer, record, as in `check`.
+4. Ask, grade, record, then give the answer and how it was checked, as in step 8 of `check`.
 5. Show the card.
 
 ## progress
