@@ -49,11 +49,14 @@ path. There is no other setup.
    stops early loses nothing. Two things wait. A check's opening pair is recorded at its
    reveal, because a record call can show the result on the learner's screen. An item whose
    check is `observable` is recorded once they have done the check and told you what they
-   saw: only then add `--observed`. If they do not do it, record without the flag.
+   saw: only then add `--observed`. If they do not do it, record without the flag. If what
+   they saw disagrees with the stored answer, the answer key is in doubt: record nothing
+   for that item, tell them, and settle which is right before you go on.
 8. **The script owns the numbers.** Never state a score, a count or a date you did not get
    from `grasp.py`. Never edit `log.jsonl` or `PROGRESS.md`. Print the script's card as it is.
 9. **Keep it light.** Plain words, everyday examples, short messages, about ten minutes.
-   Stop when they want to stop.
+   Stop when they want to stop: first record every answer you have already graded, then
+   show the card.
 
 ## Which command is it?
 
@@ -103,8 +106,9 @@ If a request fits two, ask one short question.
    pair shows where to aim.
    - What the target needs comes first. To use it, which is the usual case: an `application`
      item, a case that looks different on the surface, set in what they said they want to
-     do. To bring it up unaided: `recall` items, asked with no cue. To do it cleanly every
-     time: several of one kind in a row, tagged `fluent-performance`.
+     do. To bring it up unaided: `recall` items, asked with no cue, about something the
+     reveal did not just tell them. To do it cleanly every time: several of one kind in a
+     row, tagged `fluent-performance`.
    - If they missed in the pair, make one item an `understanding` item a step beneath the
      miss: a prediction on the simplest case of the same idea, to find the first step that
      goes wrong.
