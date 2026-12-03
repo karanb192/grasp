@@ -46,7 +46,10 @@ path. There is no other setup.
 6. **Say what they did, never what they are.** One answer is a first reading. "You worked out
    1,210" is true. "You understand compound interest" is not yet known.
 7. **Record each attempt as soon as it is graded** with `grasp.py record`, so a session that
-   stops early loses nothing.
+   stops early loses nothing. Two things wait. A check's opening pair is recorded at its
+   reveal, because a record call can show the result on the learner's screen. An item whose
+   check is `observable` is recorded once they have done the check and told you what they
+   saw: only then add `--observed`. If they do not do it, record without the flag.
 8. **The script owns the numbers.** Never state a score, a count or a date you did not get
    from `grasp.py`. Never edit `log.jsonl` or `PROGRESS.md`. Print the script's card as it is.
 9. **Keep it light.** Plain words, everyday examples, short messages, about ten minutes.
@@ -80,28 +83,34 @@ If a request fits two, ask one short question.
    `idea`, and use `contrasting-cases`. [references/items.md](references/items.md) says what
    makes a good pair.
 3. **Ask the pair, and reveal nothing.** Ask the first. Decide `got` or `missed` from its
-   rule and record it, without saying whether it was right. Ask the second the same way.
-   Both answers are now unaided and graded. What happens next changes neither result.
+   rule and keep the result to yourself: say nothing about it and do not record it yet. Ask
+   the second the same way. Both results are now fixed. What happens next changes neither.
 4. **Let them find the deciding detail.** Before any answer is revealed, ask one question:
    which single detail differs between the two cases, and why does it change the answer or
    leave it the same? Skip this when their two answers already said it. If they cannot see
    it, ask one narrower question that points at the place their two answers disagree, and
    give away nothing. Then go on, whatever they say.
-5. **Reveal both.** Give each answer and how it was checked, in one or two lines. Say
-   plainly what they did: what they got unaided, and what they found once asked.
-6. **A sure and wrong answer in the pair is a mistaken belief, and it comes first.** Offer
-   once: work on it now, or carry on with the check. If they choose now, print the card
+5. **Reveal both.** Record the two results exactly as you decided them in step 3. Then give
+   each answer and how it was checked, in one or two lines. Say plainly what they did: what
+   they got unaided, and what they found once asked.
+6. **A sure and wrong answer in the pair comes first.** Offer once: work on it now, or carry
+   on with the check. Say what they answered, never why they answered it: one miss shows
+   which question was missed, and it shows a mistaken belief only when their own words
+   stated one. If they choose now, print the card
    (step 9), then run `learn` on the same subject with the same target. Ask only what its
    step 1 still needs, and skip its step 4: the pair was their first try.
-7. **Write the next three items** from what the pair showed, and add them:
-   - Always one `application` item: a case that looks different on the surface, set in what
-     they said they want to do.
-   - If they missed in the pair, one `understanding` item a step beneath the miss: a
-     prediction on the simplest case of the same idea, to find the first step that goes
-     wrong.
-   - Fill the rest from understanding (a prediction for a case they have not seen),
+7. **Write the next three items** and add them. The target picks the qualities, and the
+   pair shows where to aim.
+   - What the target needs comes first. To use it, which is the usual case: an `application`
+     item, a case that looks different on the surface, set in what they said they want to
+     do. To bring it up unaided: `recall` items, asked with no cue. To do it cleanly every
+     time: several of one kind in a row, tagged `fluent-performance`.
+   - If they missed in the pair, make one item an `understanding` item a step beneath the
+     miss: a prediction on the simplest case of the same idea, to find the first step that
+     goes wrong.
+   - Fill what is left from understanding (a prediction for a case they have not seen),
      connection (what it is like, unlike, and depends on) and articulation (an explanation
-     for a beginner), choosing what their target needs.
+     for a beginner).
 8. **Ask them one at a time.** After each answer: grade by the rule, record the attempt, then
    give the answer and how it was checked in one or two lines.
 9. **Show the card.** Run `grasp.py card <session>` and print its output unchanged in a code
@@ -111,8 +120,7 @@ If a request fits two, ask one short question.
     plainly and point at the delayed test, which is the part that has not been tested.
 
 Every `record` in a check carries a `--note` of at most 60 characters that says what they
-did. An item whose check is `observable` is the one that waits: decide its result when they
-answer, have them look at the reveal, then record it with `--observed`.
+did.
 
 ## learn
 

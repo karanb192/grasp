@@ -30,7 +30,7 @@ compound interest                       check · 3 Dec 2026
 
   judgment       got it  picked B, gave the reason
   judgment       missed  picked B again  (you were sure)
-  application    got it  worked out 11,268, said the same  (you were not sure)
+  application    got it  picked A, worked out 11,268  (you were not sure)
   understanding  got it  said 1,210
   articulation   got it  clear, no jargon
 

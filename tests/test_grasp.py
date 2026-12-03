@@ -88,6 +88,20 @@ class GraspTest(Base):
             if "says" in row["rule"].lower():
                 self.assertRegex(row["question"].lower(), r"what decides|why|how do you know|tell")
 
+    def test_the_readme_card_is_what_the_script_prints_for_that_session(self):
+        rows = example_set()
+        check = self.run_cli("start", "check", "compound interest", "--target", "compare two loan offers").stdout.strip()
+        self.add(*rows[:2])
+        self.record(check, 1, "got", "yes", "--note", "picked B, gave the reason")
+        self.record(check, 2, "missed", "yes", "--note", "picked B again")
+        self.add(*rows[2:])
+        self.record(check, 3, "got", "no", "--note", "picked A, worked out 11,268")
+        self.record(check, 4, "got", "yes", "--note", "said 1,210")
+        self.record(check, 5, "got", "yes", "--note", "clear, no jargon")
+        readme = (SKILL.parents[1] / "README.md").read_text()
+        shown = readme.split("```\ncompound interest")[1].split("```")[0]
+        self.assertEqual("compound interest" + shown, self.run_cli("card", check).stdout)
+
     def test_a_check_that_stops_after_the_opening_pair_still_gives_a_card(self):
         self.add(*example_set())
         check = self.session()
