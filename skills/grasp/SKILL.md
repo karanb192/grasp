@@ -33,6 +33,12 @@ own problem when possible. If they already gave an attempt, start at the first g
 in their reasoning. Skip introductions and placement surveys. Ask for missing context
 only if it changes the task.
 
+Name the finishing test in one sentence. Save the main ability it tests as `--quality`
+on `start`. Choose `understanding` for a prediction, `connection` for a relationship,
+`recall` for unaided retrieval, `fluent-performance` for repeated clean execution,
+`application` for a new setting, `judgment` for a choice between cases or
+`articulation` for a clear explanation. A simpler follow-up keeps its own item tag.
+
 Before that reply, use tools only for context you need to ask safely and accurately,
 such as a requested source, a saved task or a due review. For a new `check` or `learn`,
 defer session creation, map work and item storage. On their first response, even if
@@ -139,7 +145,8 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
 
 1. **Target.** Work out from the request what they want to be able to do. If a different
    target would change the questions, ask once: "What do you want to be able to do with this?"
-   After the first attempt, run `grasp.py start check "<subject>" --target "<their words>"`.
+   After the first attempt, run
+   `grasp.py start check "<subject>" --target "<their words>" --quality <ability>`.
    Keep the session id.
 2. **Plan only the opening pair.** Write nothing else yet, so the first question
    arrives fast. The pair is the model's test for judgment: a decision worth thinking about,
@@ -204,7 +211,7 @@ did.
 3. **Choose the material.** Pick one example and a way to check it.
 4. **Try first.** Ask before explaining. Treat an attempt they already made as the
    first try. After that try, or on an explicit stop, run
-   `grasp.py start learn "<subject>" --target "<goal and test in their words>"` once,
+   `grasp.py start learn "<subject>" --target "<goal and test>" --quality <ability>` once,
    including when switching from a check. Keep the session id.
 5. **Teach the gap.** When their reasoning is partly right, ask one short question that
    lets them find the first missing step before you grade or explain. If they spot a

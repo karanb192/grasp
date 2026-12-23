@@ -380,18 +380,25 @@ def review_history(rows):
     for row in rows:
         state = states.setdefault(idea_key(row), {"last": None, "streak": 0, "items": [], "attempts": 0})
         source = sessions[row["session"]]
-        if "quality" not in state or (source["command"] != "review"
-                                      and (independent(row) or not state.get("established"))):
-            state["quality"] = row["quality"]
+        goal = source.get("goal_quality")
+        if "quality" not in state or (source["command"] != "review" and
+                                      (goal or not state.get("target") or not state.get("established"))):
+            state["quality"] = goal or row["quality"]
             state["target"] = source.get("target")
+            if goal:
+                state["established"] = True
+        if row["item"] not in state["items"]:
+            state["items"].append(row["item"])
+        if state["last"] is None and idea_key(row) not in read:
+            state["last"] = row["date"]
         # Explaining an idea in review cannot stand in for applying it.
         if state["target"] and row["quality"] != state["quality"]:
-            if source["command"] == "review":
+            if row.get("delayed"):
                 idea = row["idea"].replace("-", " ")
                 mismatch = f"{idea} tested {row['quality']} instead of {state['quality']}"
                 off_target.setdefault(row["session"], set()).add(mismatch)
-            if row["item"] not in state["items"]:
-                state["items"].append(row["item"])
+            if not state["attempts"]:
+                state["needs_check"] = True
             continue
         # The first encounter starts a review. Uncertain grades cannot move it.
         if independent(row):
@@ -403,12 +410,8 @@ def review_history(rows):
             elif row.get("delayed"):
                 state["streak"] += 1
             state["last"] = row["date"]
-        elif state["last"] is None and idea_key(row) not in read:
-            state["last"] = row["date"]
         state["needs_check"] = not independent(row)
         state["attempts"] += 1
-        if row["item"] not in state["items"]:
-            state["items"].append(row["item"])
         state["last_item"] = row["item"]
     # An idea the learner read and kept, but has not been tested on, is still scheduled.
     # A question that was only prepared and never asked is not: they never met it.
@@ -461,12 +464,17 @@ def cmd_start(args):
            "subject_name": name, "date": today().isoformat()}
     if args.target:
         row["target"] = args.target
+    if args.quality:
+        if args.command not in ("check", "learn") or not (args.target or "").strip():
+            raise Problem("--quality needs a check or learn session with --target")
+        row["goal_quality"] = args.quality
     append_jsonl(home() / "log.jsonl", row)
     print(session)
 
 
-def passed(row):
-    return row is not None and independent(row) and row["result"] == "got"
+def passed(row, lesson):
+    return (row is not None and independent(row) and row["result"] == "got"
+            and row["quality"] == lesson.get("quality", row["quality"]))
 
 
 def lesson_status(subject=None, *, include_withdrawn=False):
@@ -475,10 +483,12 @@ def lesson_status(subject=None, *, include_withdrawn=False):
     for row in graded_log():
         if row["type"] == "session" and row["command"] == "learn":
             lessons[row["session"]] = {"subject": row["subject_name"], "target": row.get("target")}
+            if "goal_quality" in row:
+                lessons[row["session"]]["quality"] = row["goal_quality"]
         elif row["type"] == "attempt":
             last[row["session"]] = row
         elif row["type"] == "finish":
-            if include_withdrawn or row["next"] or passed(last.get(row["session"])):
+            if include_withdrawn or row["next"] or passed(last.get(row["session"]), lessons[row["session"]]):
                 lessons[row["session"]]["next"] = row["next"]
     if subject:
         lessons = {sid: data for sid, data in lessons.items() if slug(data["subject"]) == slug(subject)}
@@ -506,7 +516,7 @@ def cmd_finish(args):
         raise Problem("this lesson already has a closing record")
     if args.complete:
         last = next((r for r in reversed(attempts()) if r["session"] == args.session), None)
-        if not passed(last):
+        if not passed(last, lessons[args.session]):
             raise Problem("use --next until the final checked answer meets the target without a prompt")
     append_jsonl(home() / "log.jsonl", {"type": "finish", "session": args.session, "next": args.next})
     print("Lesson saved." if args.next else "Target met.")
@@ -886,6 +896,9 @@ def cmd_validate(args):
     recorded = set()
     for number, row in enumerate(log_rows(), 1):
         if row.get("type") == "session":
+            if "goal_quality" in row and (row["goal_quality"] not in QUALITIES or not row.get("target")
+                                          or row.get("command") not in ("learn", "check")):
+                found.append(f"log line {number}: invalid goal quality")
             if row.get("session") in sessions:
                 found.append(f"log line {number}: session id {row.get('session')!r} used twice")
             sessions.add(row.get("session"))
@@ -933,6 +946,7 @@ def main(argv=None):
     start.add_argument("command", choices=COMMANDS)
     start.add_argument("subject", nargs="?", help="what is being learned; a review may leave it out")
     start.add_argument("--target", help="what the learner wants to be able to do, in their words")
+    start.add_argument("--quality", choices=QUALITIES, help="the ability the final task must demonstrate")
     start.set_defaults(run=cmd_start)
     resume = sub.add_parser("resume", help="list unfinished lessons, optionally for one subject")
     resume.add_argument("subject", nargs="?")

@@ -59,6 +59,33 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_goal_survives_simpler_practice_in_any_session(self):
+        self.add(item("growth", "application"), item("growth", "understanding"))
+        goal = ("compound interest", "--target", "compare loans", "--quality", "application")
+        def queue():
+            return json.loads(self.run_cli("due", "--all", "--json").stdout)["due"][0]
+        start = self.run_cli("start", "check", *goal).stdout.strip()
+        self.record(start, 2, "got")
+        self.assertEqual(queue()["due"], "2026-12-05")
+        self.assertEqual(queue()["unused_items"], ["compound-interest-1"])
+        self.record(start, 1, "missed")
+        self.record(start, 2, "got")
+        self.assertEqual(queue()["quality"], "application")
+        self.day = "2026-12-05"
+        for command in ("check", "learn"):
+            sid = self.run_cli("start", command, *goal).stdout.strip()
+            self.record(sid, 2, "got")
+            self.assertEqual(queue()["due"], "2026-12-05")
+            self.day = "2026-12-06"
+        self.assertIn("use --next", self.run_cli("finish", sid, "--complete", ok=False).stderr)
+        self.assertIn("| retention | not tested", self.run_cli("progress").stdout)
+        self.day = "2026-12-07"
+        self.record(sid, 1, "got")
+        self.run_cli("finish", sid, "--complete")
+        self.assertEqual(queue()["passes_after_delay"], 1)
+        self.assertIn("| retention | 1 of 1", self.run_cli("progress").stdout)
+        self.run_cli("validate")
+
     def test_review_credits_an_explanation_without_claiming_application_retention(self):
         self.add(item("growth", "application"), item("growth", "articulation"),
                  item("growth", "application"))
