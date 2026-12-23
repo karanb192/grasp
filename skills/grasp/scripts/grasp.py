@@ -350,8 +350,18 @@ def idea_states(rows=None):
     states = {}
     ladder = gaps()
     read = met_dates()
+    sessions = {r["session"]: r for r in log_rows() if r["type"] == "session"}
     for row in rows if rows is not None else attempts():
         state = states.setdefault(idea_key(row), {"last": None, "streak": 0, "items": [], "attempts": 0})
+        source = sessions[row["session"]]
+        if source["command"] != "review" or "quality" not in state:
+            state["quality"] = row["quality"]
+            state["target"] = source.get("target")
+        # Explaining an idea in review cannot stand in for applying it.
+        if state["target"] and row["quality"] != state["quality"]:
+            if row["item"] not in state["items"]:
+                state["items"].append(row["item"])
+            continue
         # The first encounter starts a review. Uncertain grades cannot move it.
         if confirmed(row):
             if row["result"] == "missed":
@@ -415,6 +425,43 @@ def cmd_start(args):
         row["target"] = args.target
     append_jsonl(home() / "log.jsonl", row)
     print(session)
+
+
+def lesson_status(subject=None):
+    lessons = {}
+    for row in log_rows():
+        if row["type"] == "session" and row["command"] == "learn":
+            lessons[row["session"]] = {"subject": row["subject_name"], "target": row.get("target")}
+        elif row["type"] == "finish":
+            lessons[row["session"]]["next"] = row.get("next")
+    if subject:
+        lessons = {sid: data for sid, data in lessons.items() if slug(data["subject"]) == slug(subject)}
+    return lessons
+
+
+def cmd_resume(args):
+    ensure_home()
+    pending = {}
+    for lesson in lesson_status(args.subject).values():
+        key = slug(lesson["subject"])
+        if "next" in lesson or not pending.get(key, {}).get("next"):
+            pending[key] = lesson
+    print(json.dumps([r for r in pending.values() if r.get("next", True)], ensure_ascii=False))
+
+
+def cmd_finish(args):
+    ensure_home()
+    lessons = lesson_status()
+    if args.session not in lessons:
+        raise Problem("finish needs a learn session")
+    if args.next is not None and not args.next.strip():
+        raise Problem("describe the next task")
+    if "next" in lessons[args.session]:
+        raise Problem("this lesson already has a closing record")
+    if args.complete and not any(r["session"] == args.session and r["result"] == "got" for r in attempts()):
+        raise Problem("the target needs a successful attempt")
+    append_jsonl(home() / "log.jsonl", {"type": "finish", "session": args.session, "next": args.next})
+    print("Lesson saved." if args.next else "Target met.")
 
 
 def cmd_add(args):
@@ -590,6 +637,14 @@ def card_text(session):
     states = idea_states()
     due = min(states[idea_key(row)]["due"] for row in rows)
     lines.append(f"  next test: {nice_date(due)}. To take it, say: review")
+    if info["command"] == "learn":
+        ideas = dict.fromkeys(row["idea"].replace("-", " ") for row in rows)
+        lines.append("  review practice: " + ", ".join(ideas))
+        lesson = lesson_status()[session]
+        if lesson.get("next"):
+            lines.append(f"  continue {title}: {lesson['next']}")
+        elif "next" in lesson:
+            lines.append("  target met in this lesson")
     return "\n".join(lines)
 
 
@@ -613,6 +668,8 @@ def due_list(include_all=False):
             "days_overdue": (today() - dt.date.fromisoformat(state["due"])).days,
             "passes_after_delay": state["streak"],
             "needs_check": state.get("needs_check", False),
+            "target": state.get("target"),
+            "quality": state.get("quality"),
             "last_item": state.get("last_item"),
             "items": candidates,
             "unused_items": [item_id for item_id in candidates if item_id not in state["items"]],
@@ -720,12 +777,21 @@ def cmd_validate(args):
             items[item.get("id")] = item
             found += [f"{label}: {problem}" for problem in item_problems(item)]
     sessions = set()
+    lessons = set()
     recorded = set()
     for number, row in enumerate(log_rows(), 1):
         if row.get("type") == "session":
             if row.get("session") in sessions:
                 found.append(f"log line {number}: session id {row.get('session')!r} used twice")
             sessions.add(row.get("session"))
+            if row.get("command") == "learn":
+                lessons.add(row.get("session"))
+        elif row.get("type") == "finish":
+            task = row.get("next")
+            if row.get("session") not in lessons or "next" not in row or (
+                    task is not None and (not isinstance(task, str) or not task.strip())):
+                found.append(f"log line {number}: invalid lesson ending")
+            lessons.discard(row.get("session"))
         elif row.get("type") == "attempt":
             if row.get("item") not in items:
                 found.append(f"log line {number}: attempt on unknown item {row.get('item')!r}")
@@ -756,6 +822,15 @@ def main(argv=None):
     start.add_argument("subject", nargs="?", help="what is being learned; a review may leave it out")
     start.add_argument("--target", help="what the learner wants to be able to do, in their words")
     start.set_defaults(run=cmd_start)
+    resume = sub.add_parser("resume", help="list unfinished lessons, optionally for one subject")
+    resume.add_argument("subject", nargs="?")
+    resume.set_defaults(run=cmd_resume)
+    finish = sub.add_parser("finish", help="save the next task or mark a lesson goal complete")
+    finish.add_argument("session")
+    ending = finish.add_mutually_exclusive_group(required=True)
+    ending.add_argument("--next", help="the next concrete task toward the target")
+    ending.add_argument("--complete", action="store_true")
+    finish.set_defaults(run=cmd_finish)
     add = sub.add_parser("add", help="check and store practice items, one JSON object per line on stdin")
     add.add_argument("subject")
     add.add_argument("--file")

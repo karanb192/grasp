@@ -3,7 +3,7 @@ name: grasp
 description: >-
   Learn something so that it lasts. Use when the user says "check <topic>", "do I really know
   <topic>", "quiz me on <topic>", "learn <topic>", "teach me <topic>", "keep this", "make this
-  stick", "review", "what is due", "progress", or "/grasp". Tests what they know, teaches the
+  stick", "continue my lesson", "review", "what is due", "progress", or "/grasp". Tests what they know, teaches the
   gap, saves every attempt, and brings each idea back after a delay. Not for a quick factual
   answer: answer that directly, then offer a check.
 ---
@@ -58,8 +58,8 @@ path. There is no other setup.
 8. **The script owns the numbers.** Never state a score, a count or a date you did not get
    from `grasp.py`. Never edit `log.jsonl` or `PROGRESS.md`. Print the script's card as it is.
 9. **Keep it light.** Plain words, everyday examples, short messages, about ten minutes.
-   Stop when they want to stop: first record every answer you have already graded, then
-   show the card.
+   When they stop, record any grades, finish an open lesson as in step 6 of `learn`, then
+   show the card if there were attempts.
 
 ## Which command is it?
 
@@ -69,6 +69,7 @@ People use ordinary words. Route by what they want:
 |---|---|
 | To find out where they stand on a named topic: "do I know X", "quiz me on X" | `check` |
 | To be taught, or to understand something: "teach me X", "help me understand this" | `learn` |
+| To pick up an unfinished lesson: "continue my lesson" | `learn` with the saved goal |
 | To hold on to something they read, watched or were told: a link, a file, a note | `keep` |
 | Whatever is due, with no topic named: "review", "quiz me on what I saved" | `review` |
 | To see their record: "how am I doing" | `progress` |
@@ -148,9 +149,13 @@ did.
 
 "Teach me this." Follow the model's own order.
 
-1. **Target.** Ask what they want to be able to do, how well (awareness, working knowledge or
-   mastery, in plain words), and for how long they need it. Name the test that would prove
-   it. `grasp.py start learn "<subject>" --target "<their words>"`.
+1. **Target.** Run `grasp.py resume "<subject>"` (omit the subject if unknown). For an
+   unfinished lesson, reuse its target and begin with its next task unless the learner
+   changed direction. If several subjects fit, ask which. An older record may have only
+   a target. Pick a fresh task for it without assuming what they passed.
+   Ask only for missing details about what they want to do, how well, with what help and
+   for how long. Name the test that would prove it. Start a new session each time with
+   `grasp.py start learn "<subject>" --target "<goal and test in their words>"`.
 2. **Place the subject.** Read what is already saved with `grasp.py map "<subject>" --show`.
    Write or revise the map from the concept card in the model: start with the question they
    came for, leave what does not matter blank, and keep every earlier entry that still
@@ -176,7 +181,12 @@ did.
    If they cannot start, give a hint or a worked example. After any explanation, test the same
    idea again on a fresh case. Add items before asking and record every attempt.
 6. **Finish.** When the parts must work together for their target, test them together. Stop
-   when they pass the test from step 1 or the time is up. Show the card.
+   when they pass the test from step 1 or the time is up. If they demonstrated the whole
+   target with the agreed help, run `grasp.py finish <session> --complete`. Otherwise run
+   `grasp.py finish <session> --next "<specific unfinished task and allowed help>"`.
+   Name what remains untested. Show `grasp.py card <session>` unchanged. If they stopped
+   before any attempt, just tell them the next task. Continuing a lesson and reviewing
+   earlier practice are separate choices.
 
 ## keep
 
@@ -202,7 +212,8 @@ did.
 1. `grasp.py due --json`. If its `due` list is empty, tell them the date in `next_due` and
    stop.
 2. `grasp.py start review`.
-3. For each due idea, prefer an item from `unused_items`. When `needs_check` is true, use
+3. For each due idea, match the saved `quality` and `target` when present. Prefer a matching
+   item from `unused_items`. When `needs_check` is true, use
    a fresh case with an independent check. If none is possible, say why and leave it due.
    If there is no suitable unused item, write a new item for
    the same idea in a different setting and add it under the same `idea` name, so the test

@@ -54,11 +54,16 @@ person learning.
 |---|---|
 | `check <topic>` | You want to know where you stand |
 | `learn <topic>` | You want to be taught |
+| `continue my lesson` | Resume learning from the next unfinished task |
 | `keep <link, file or note>` | You just read or watched something and want it to stick |
 | `review` | You want whatever is due today |
 | `progress` | You want to see your record |
 
 Ordinary sentences work too: "quiz me on what I saved" is a review.
+
+If your goal is to compare two loans and you only practised calculating interest,
+the lesson card can offer both paths. Say `review` to revisit the calculation when
+it's due. Say `continue my lesson` to compare two offers with the tools you agreed on.
 
 ## Learning with or without a reference
 
@@ -105,7 +110,7 @@ Everything is in one folder of plain files, `~/grasp-record` unless you set `GRA
 ```
 subjects/<subject>/map.md       where the subject fits, what it is, what it depends on
 subjects/<subject>/items.jsonl  practice items: question, answer, grading rule, check
-log.jsonl                       every attempt
+log.jsonl                       sessions, attempts, objections and next tasks
 PROGRESS.md                     rebuilt after each session
 config.json                     the gaps between tests, in days
 ```

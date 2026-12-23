@@ -59,6 +59,42 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_continue_a_lesson_and_review_its_practice_separately(self):
+        self.add(item("growth", "application"), item("growth", "articulation"))
+        start = ("start", "learn", "compound interest", "--target", "compare offers")
+        lesson = self.run_cli(*start).stdout.strip()
+        self.record(lesson, 1, "got")
+        self.run_cli("finish", lesson, "--next", "choose a loan with fees")
+        pending = json.loads(self.run_cli("resume", "Compound Interest").stdout)
+        self.assertEqual(pending, [{"subject": "compound interest", "target": "compare offers",
+                                    "next": "choose a loan with fees"}])
+        card = self.run_cli("card", lesson).stdout
+        self.assertIn("continue compound interest: choose a loan with fees", card)
+        self.assertIn("review practice: growth", card)
+        self.day = "2026-12-05"
+        review = self.session("review")
+        self.record(review, 2, "got")
+        due = json.loads(self.run_cli("due", "--json").stdout)["due"][0]
+        self.assertEqual((due["quality"], due["target"]), ("application", "compare offers"))
+        self.assertEqual(json.loads(self.run_cli("resume").stdout), pending)
+        new = self.run_cli(*start).stdout.strip()
+        self.record(new, 1, "got")
+        self.run_cli("finish", new, "--complete")
+        self.assertEqual(json.loads(self.run_cli("resume").stdout), [])
+        self.assertIn("target met", self.run_cli("card", new).stdout)
+        self.run_cli("validate")
+
+    def test_older_goals_and_early_stops(self):
+        sid = self.run_cli("start", "learn", "C++", "--target", "write a loop").stdout.strip()
+        self.assertEqual(json.loads(self.run_cli("resume", "C++").stdout),
+                         [{"subject": "C++", "target": "write a loop"}])
+        self.assertEqual(json.loads(self.run_cli("resume", "C").stdout), [])
+        self.assertNotEqual(self.run_cli("finish", sid, "--complete", ok=False).returncode, 0)
+        self.run_cli("finish", sid, "--next", "count upward")
+        self.assertNotEqual(self.run_cli("finish", sid, "--next", "replace", ok=False).returncode, 0)
+        self.assertNotEqual(self.run_cli("finish", self.session(), "--next", "task", ok=False).returncode, 0)
+        self.run_cli("validate")
+
     def test_silence_is_neither_sure_nor_unsure(self):
         self.add(item("growth", "application"))
         session = self.session()
