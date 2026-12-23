@@ -59,6 +59,25 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_silence_is_neither_sure_nor_unsure(self):
+        self.add(item("growth", "application"))
+        session = self.session()
+        self.run_cli("record", session, "compound-interest-1", "got")
+        self.record(session, 1, "missed", "unstated")
+        card = self.run_cli("card", session).stdout
+        self.assertIn("confidence unstated on 2", card)
+        self.assertIn("you got            1 of 2", card)
+        self.assertNotIn("sure", card)
+        self.record(session, 1, "missed", "yes")
+        self.record(session, 1, "got", "no")
+        card = self.run_cli("card", session).stdout
+        self.assertIn("you were sure of   1 of 2", card)
+        self.assertIn("you got            2 of 4", card)
+        progress = self.run_cli("progress").stdout
+        self.assertIn("When you were sure: right 0 of 1.", progress)
+        self.assertIn("When you were not sure: right 1 of 1.", progress)
+        self.run_cli("validate")
+
     def test_doubtful_grades_leave_an_existing_review_alone(self):
         self.add(item("growth", "application"), item("growth", "application", check={"kind": "none"}))
         self.record(self.session(), 1, "got")

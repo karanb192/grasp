@@ -98,7 +98,7 @@ no independent check and says so.
 - Test a counterexample even when it comes inside an answer. Give provisional feedback
   on an unchecked key. For an actual objection, settle it before grading. If the key
   fails or the objection remains open, use `record <session> <item> unresolved --note
-  "<objection>"` with the usual confidence flag. If already recorded, use
+  "<objection>"` with confidence only if stated. If already recorded, use
   `dispute <session> <item> --note "<objection>"` and show the revised card.
   Preserve the original attempt. Use a fresh, independently checked item for the same
   idea to assess it again. Only confirmed grades count toward scores and change the interval.

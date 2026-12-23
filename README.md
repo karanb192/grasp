@@ -10,7 +10,7 @@ It works in any agent that reads skills, such as Claude Code or Codex.
 You type `check compound interest`. It asks what you want to be able to do. Then:
 
 1. **Two decisions.** It asks you to make a decision, then the same decision with one detail
-   changed. With each answer you say what decides it and whether you are sure. It tells you
+   changed. Say what decides it. You can add “sure” or “unsure” if you like. It tells you
    nothing yet.
 2. **You find the detail.** Before it reveals anything, it asks which detail differs
    between the two cases and why that changes the answer, or does not.
@@ -76,8 +76,8 @@ reading. Use `keep` to practise specific ideas from it later.
 - **It checks its own answer keys.** A question whose answer is a number is worked out by
   the script before you see it. A question from a text, a file or your own note carries the
   quoted passage. When no independent check exists, the card says the result is provisional.
-- **It asks how sure you were.** A confident mistake and a lucky guess look the same in a
-  score. Here they are separate lines.
+- **Confidence is optional.** The tutor invites it once and keeps going if you leave it
+  out. Only answers with stated confidence and a confirmed grade enter confidence statistics.
 - **It tests after a delay.** Getting something right five minutes after reading it says
   little. Every idea comes back on a later day, in a new setting when possible.
 - **It picks the technique from the gap.** Not following how something works and not being

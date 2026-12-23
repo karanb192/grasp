@@ -30,9 +30,10 @@ path. There is no other setup.
 
 1. **Ask before you tell.** One decision per message, asked in full: when the item's rule
    wants a reason, the question asks for one. End the message at the question and wait.
-2. **Take confidence before the reveal.** End each graded question with "Say sure or not
-   sure with your answer." If they leave it out, ask once before you say anything about the answer.
-   Record it. A confident mistake and a lucky guess must both stay visible.
+2. **Invite confidence once.** With the first question, say they can include “sure” or
+   “unsure” with any answer. Before feedback, record explicit confidence with `--sure yes`
+   or `--sure no`. Otherwise omit the flag. Never infer confidence from tone, ask a
+   separate question about it or fill it in after the reveal.
 3. **Store the question before you ask it.** Every graded question is an item added with
    `grasp.py add`, with its answer key and the basis for that answer. Write items as
    [references/items.md](references/items.md) says. Each item must make sense alone, because

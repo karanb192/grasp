@@ -518,7 +518,7 @@ def cmd_record(args):
         "idea": item["idea"],
         "quality": item["quality"],
         "result": args.result,
-        "sure": args.sure == "yes",
+        "sure": {"yes": True, "no": False, "unstated": None}[args.sure],
         "delayed": is_delayed(item, rows),
         # An observable check only counts once the learner has actually looked.
         "checked": kind in ("computed", "source") or (kind == "observable" and args.observed),
@@ -539,16 +539,20 @@ def card_text(session):
     total = len(rows)
     graded = [r for r in rows if confirmed(r)]
     got = sum(row["result"] == "got" for row in graded)
-    sure = sum(row["sure"] for row in graded)
-    sure_wrong = sum(row["sure"] and row["result"] == "missed" for row in graded)
-    unsure_right = sum((not row["sure"]) and row["result"] == "got" for row in graded)
+    stated = [r for r in graded if r["sure"] is not None]
+    sure = sum(row["sure"] for row in stated)
+    sure_wrong = sum(row["sure"] and row["result"] == "missed" for row in stated)
+    unsure_right = sum(not row["sure"] and row["result"] == "got" for row in stated)
     title = info.get("subject_name") or info["subject"]
     head = f"{info['command']} · {nice_date(info['date'])}"
     lines = [f"{title}{' ' * max(2, 58 - len(title) - len(head))}{head}", ""]
     if info.get("target"):
         lines += [f"  target: {info['target']}", ""]
+    if stated:
+        lines.append(f"  you were sure of   {sure} of {len(stated)}")
+    if len(stated) < len(graded):
+        lines.append(f"  confidence unstated on {len(graded) - len(stated)} confirmed answers")
     if graded:
-        lines.append(f"  you were sure of   {sure} of {len(graded)}")
         lines.append(f"  you got            {got} of {len(graded)}")
     lines.append("")
     width = max(len(row["quality"]) for row in rows)
@@ -561,7 +565,7 @@ def card_text(session):
             flag = "  (provisional)"
         elif row["sure"] and row["result"] == "missed":
             flag = "  (you were sure)"
-        elif not row["sure"] and row["result"] == "got":
+        elif row["sure"] is False and row["result"] == "got":
             flag = "  (you were not sure)"
         lines.append(f"  {row['quality']:<{width}}  {mark:<6}  {row.get('note', '')}{flag}".rstrip())
     lines += ["", "  one question per row: a first reading, not a verdict.", ""]
@@ -669,11 +673,14 @@ def progress_text():
         lines.append("")
         if waiting:
             lines.append(f"{waiting} saved idea{'s' if waiting != 1 else ''} waiting for a first test.")
-        if mine:
-            sure = [row for row in mine if row["sure"]]
-            unsure = [row for row in mine if not row["sure"]]
-            lines.append(f"When you were sure: right {sum(r['result'] == 'got' for r in sure)} of {len(sure)}. "
-                         f"When you were not sure: right {sum(r['result'] == 'got' for r in unsure)} of {len(unsure)}.")
+        for flag, label in ((True, "sure"), (False, "not sure")):
+            stated = [row for row in mine if row["sure"] is flag]
+            if stated:
+                right = sum(r["result"] == "got" for r in stated)
+                lines.append(f"When you were {label}: right {right} of {len(stated)}.")
+        unstated = sum(r["sure"] is None for r in mine)
+        if unstated:
+            lines.append(f"Confidence unstated: {unstated}.")
         if len(practice) != len(mine):
             unresolved = sum(r["result"] == "unresolved" for r in practice)
             lines.append(f"Outside scores: {len(practice) - len(mine) - unresolved} provisional, "
@@ -726,6 +733,8 @@ def cmd_validate(args):
                 found.append(f"log line {number}: attempt in unknown session {row.get('session')!r}")
             if row.get("result") not in ("got", "missed", "unresolved"):
                 found.append(f"log line {number}: invalid result")
+            if "sure" not in row or (row["sure"] is not None and not isinstance(row["sure"], bool)):
+                found.append(f"log line {number}: invalid confidence")
             recorded.add((row.get("session"), row.get("item")))
         elif row.get("type") == "dispute":
             if (row.get("session"), row.get("item")) not in recorded or not row.get("note"):
@@ -762,7 +771,7 @@ def main(argv=None):
     record.add_argument("session")
     record.add_argument("item")
     record.add_argument("result", choices=["got", "missed", "unresolved"])
-    record.add_argument("--sure", choices=["yes", "no"], required=True)
+    record.add_argument("--sure", choices=["yes", "no", "unstated"], default="unstated")
     record.add_argument("--note")
     record.add_argument("--observed", action="store_true", help="the learner carried out the item's observable check")
     record.set_defaults(run=cmd_record)
