@@ -59,6 +59,17 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_saved_question_hides_the_key_until_reveal(self):
+        first = item("growth", "application")
+        self.add(first, item("fees", "judgment", question="Second question"), met=True)
+        args = ("item", "compound-interest-1")
+        self.assertEqual(self.run_cli(*args).stdout, first["question"] + "\n")
+        revealed = json.loads(self.run_cli(*args, "--reveal").stdout)
+        self.assertEqual(revealed["answer"], "1,210")
+        self.assertEqual(revealed["id"], args[1])
+        self.assertIn("no item", self.run_cli("item", "absent", ok=False).stderr)
+        self.assertIn("0 attempts", self.run_cli("validate").stdout)
+
     def test_review_follows_the_latest_practice_until_a_checked_case_sets_the_task(self):
         self.add(item("growth", "articulation", check={"kind": "none"}),
                  item("growth", "application", check={"kind": "none"}), item("growth", "application"))

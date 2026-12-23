@@ -1,8 +1,9 @@
 # Writing practice items
 
-An item is one question with everything needed to ask and grade it. It is stored before it
-is asked, and it must make sense alone: a review may ask it weeks later, so never write
-"the same two banks" or "as before".
+An item is one question with everything needed to ask and grade it. Decide the key and
+rule before asking. Store them only at reveal, since the learner can see tool inputs.
+For material saved with `keep`, store the items immediately. Every question must make
+sense alone because a review can ask it weeks later.
 
 ## Format
 

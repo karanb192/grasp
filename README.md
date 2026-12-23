@@ -83,8 +83,9 @@ reading. Use `keep` to practise specific ideas from it later.
   partial answer. If your example breaks the answer key, the tutor revisits it. An
   unresolved objection or provisional grade stays visible without changing your score
   or an existing review date.
-- **It checks its own answer keys.** A question whose answer is a number is worked out by
-  the script before you see it. A question from a text, a file or your own note carries the
+- **It checks its own answer keys.** The tutor sets the rule before asking. To keep
+  answers out of visible commands, it saves new keys at the reveal. The script checks
+  arithmetic before grading. A question from a text, a file or your own note carries the
   quoted passage. When no independent check exists, the card says the result is provisional.
 - **Confidence is optional.** The tutor invites it once and keeps going if you leave it
   out. Only answers with stated confidence and a confirmed grade enter confidence statistics.
@@ -125,6 +126,8 @@ config.json                     the gaps between tests, in days
 ```
 
 The record stays on your machine. The skill never uploads it and never runs `git` in it.
+If you stop early, tell the tutor so it can record your answers. Closing the chat before
+the reveal can lose the answers still waiting for feedback.
 The script rebuilds scores and review dates from the log. Earlier attempts stay in the
 log even when their provisional grades no longer count toward scores or change intervals.
 It is an ordinary folder, so you can copy it or keep it in a private repository yourself.

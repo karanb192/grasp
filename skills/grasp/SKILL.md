@@ -35,10 +35,13 @@ path. There is no other setup.
    “unsure” with any answer. Before feedback, record explicit confidence with `--sure yes`
    or `--sure no`. Otherwise omit the flag. Never infer confidence from tone, ask a
    separate question about it or fill it in after the reveal.
-3. **Store the question before you ask it.** Every graded question is an item added with
-   `grasp.py add`, with its answer key and the basis for that answer. Write items as
-   [references/items.md](references/items.md) says. Each item must make sense alone, because
-   a review may ask it weeks later with nothing around it.
+3. **Set the question, answer and grading rule before asking.** Ask a self-contained
+   question. Keep its key, checks and rule out of messages, files and tool calls until
+   the learner commits to an answer, including any follow-up. Commands can be visible.
+   For the opening pair, wait through step 4. At reveal, add each new item with
+   `grasp.py add "<subject>"` as in [references/items.md](references/items.md), then
+   grade and record it. Keep the original wording and criteria. If the key fails its
+   check, resolve the problem before scoring. Never fit the rule to their reply.
 4. **Check the answer key.** You can write fresh cases from your own knowledge. Use a
    calculation, a direct observation or a passage that supports the answer whenever possible.
    If the answer rests on your reasoning alone, mark it provisional. When challenged, examine
@@ -59,7 +62,8 @@ path. There is no other setup.
 8. **The script owns the numbers.** Never state a score, a count or a date you did not get
    from `grasp.py`. Never edit `log.jsonl` or `PROGRESS.md`. Print the script's card as it is.
 9. **Keep it light.** Plain words, everyday examples, short messages, about ten minutes.
-   When they stop, record any grades, finish an open lesson as in step 6 of `learn`, then
+   When they stop, save and grade only the questions they answered, even in a partial
+   pair. Never expose an unanswered key. Finish an open lesson as in step 6 of `learn`, then
    show the card if there were attempts.
 
 ## Which command is it?
@@ -112,23 +116,23 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
 1. **Target.** Work out from the request what they want to be able to do. If a different
    target would change the questions, ask once: "What do you want to be able to do with this?"
    Then `grasp.py start check "<subject>" --target "<their words>"`. Keep the session id.
-2. **Write the opening pair** and add it. Write nothing else yet, so the first question
+2. **Plan only the opening pair.** Write nothing else yet, so the first question
    arrives fast. The pair is the model's test for judgment: a decision worth thinking about,
    then the same decision with one detail changed. Both items are `judgment`, share one
-   `idea`, and use `contrasting-cases`. [references/items.md](references/items.md) says what
-   makes a good pair.
+   `idea`, and use `contrasting-cases`. Change one detail that can affect the choice.
+   Sometimes the same answer still holds. Ask for the choice and reason together.
 3. **Ask the pair, and reveal nothing.** Ask the first. If the required reason is missing,
    ask “What led you there?” once without a hint. Keep both stages of the answer as
-   described in the item guide. Decide its result from its
-   rule and keep the result to yourself: say nothing about it and do not record it yet. Ask
-   the second the same way. Both results are now fixed. What happens next changes neither.
+   described in the item guide. Give no feedback, then ask the second the same way.
+   Both responses are now fixed. The comparison cannot change either grade.
 4. **Let them find the deciding detail.** Before any answer is revealed, ask one question:
    which single detail differs between the two cases, and why does it change the answer or
    leave it the same? Skip this when their two answers already said it. If they cannot see
    it, ask one narrower question that points at the place their two answers disagree, and
    give away nothing. Then go on, whatever they say.
-5. **Reveal both.** Record the two results exactly as you decided them in step 3. Then give
-   each answer and how it was checked, in one or two lines. Say plainly what they did: what
+5. **Reveal both.** Add both items together. Check the keys and grade only the answers
+   from step 3. Record the two results. Then give each answer and how it was checked
+   in one or two lines. Say plainly what they did: what
    they got unaided, and what they found once asked.
 6. **A confirmed sure and wrong answer in the pair comes first.** Offer once: work on it now, or carry
    on with the check. Say what they answered, never why they answered it: one miss shows
@@ -136,7 +140,7 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
    stated one. If they choose now, print the card
    (step 9), then run `learn` on the same subject with the same target. Ask only what its
    step 1 still needs, and skip its step 4: the pair was their first try.
-7. **Write the next three items** and add them. The target picks the qualities, and the
+7. **Plan the next three items.** The target picks the qualities, and the
    pair shows where to aim.
    - What the target needs comes first. To use it, which is the usual case: an `application`
      item, a case that looks different on the surface, set in what they said they want to
@@ -196,7 +200,7 @@ did.
    | Knew it before, lost it | Retrieval: answer from memory before looking |
 
    If they cannot start, give a hint or a worked example. After any explanation, test the same
-   idea again on a fresh case. Add items before asking. Keep the first choice and any
+   idea again on a fresh case. Keep the first choice and any
    correction before feedback together in one attempt, flagged as prompted.
 6. **Finish.** When the parts must work together for their target, test them together. Stop
    when they pass the test from step 1 or the time is up. Only a confirmed success on
@@ -234,11 +238,13 @@ did.
    stop.
 2. `grasp.py start review`.
 3. For each due idea, match the saved `quality` and `target` when present. Prefer a matching
-   item from `unused_items`. When `needs_check` is true, seek a fresh case with an
+   item from `unused_items`. Use `grasp.py item <id>` for the question alone.
+   Only after the answer, use `grasp.py item <id> --reveal` to grade it. Do not read
+   the raw item file. When `needs_check` is true, seek a fresh case with an
    independent check. If none is possible, continue practice from your own knowledge.
    Explain that feedback stays provisional and the review remains due. Ask each idea once.
    If there is no suitable unused item, write a new item for
-   the same idea in a different setting and add it under the same `idea` name, so the test
+   the same idea in a different setting. At reveal add it under the same `idea` name, so the test
    is of the idea and not of the old question. Mix subjects and ideas. Ask recall items with
    no cue.
 4. Ask, grade, record, then give the answer and how it was checked, as in step 8 of `check`.

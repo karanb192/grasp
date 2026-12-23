@@ -537,6 +537,14 @@ def cmd_add(args):
     refresh_progress()
 
 
+def cmd_item(args):
+    ensure_home()
+    item = all_items().get(args.id)
+    if item is None:
+        raise Problem(f"no item {args.id!r}")
+    print(json.dumps(item, ensure_ascii=False) if args.reveal else item["question"])
+
+
 def cmd_map(args):
     """Show or save the subject's map. The agent writes the words; the script puts them in the record."""
     ensure_home()
@@ -888,6 +896,10 @@ def main(argv=None):
     add.add_argument("--file")
     add.add_argument("--met", action="store_true", help="the learner has read this material today and asked to keep it")
     add.set_defaults(run=cmd_add)
+    item = sub.add_parser("item", help="show only the question from a saved item")
+    item.add_argument("id")
+    item.add_argument("--reveal", action="store_true", help="include the key and grading rule after the attempt")
+    item.set_defaults(run=cmd_item)
     subject_map = sub.add_parser("map", help="save a subject's map, read from stdin")
     subject_map.add_argument("subject")
     subject_map.add_argument("--file")
