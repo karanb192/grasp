@@ -9,6 +9,8 @@ It works in any agent that reads skills, such as Claude Code or Codex.
 
 You type `check compound interest, I want to compare two loan offers`. With a clear
 goal the tutor starts with a decision. It saves the session after your first try.
+For a lesson, it looks up unfinished tasks first. Finishing a different goal on the
+same subject leaves those tasks open.
 
 1. **Two decisions.** It asks you to make a decision, then the same decision with one detail
    changed. Say what decides it. You can add “sure” or “unsure” if you like. It tells you
@@ -88,15 +90,18 @@ reading. Use `keep` to practise specific ideas from it later.
   partial answer. If your example breaks the answer key, the tutor revisits it. An
   unresolved objection or provisional grade stays visible without changing your score
   or an existing review date.
-- **It checks its own answer keys.** The tutor sets the rule before asking. To keep
-  answers out of visible commands, it saves new keys at the reveal. The script checks
+- **It checks its own answer keys.** The tutor plans the rule before asking. To keep
+  answers out of visible commands, it saves new keys at the reveal. The record cannot
+  prove when the tutor decided on the key. The script checks
   arithmetic before grading. A question from a text, a file or your own note carries the
   quoted passage. When no independent check exists, the card says the result is provisional.
 - **Confidence is optional.** The tutor invites it once and keeps going if you leave it
   out. Only answers with stated confidence and a confirmed grade enter confidence statistics.
 - **You can change your mind.** If a follow-up leads you to correct your answer before
   feedback, the card shows both choices. Scores separate answers you gave on your own
-  from those you reached with help. To finish a lesson, try a fresh case without a hint.
+  from those you reached with help. Explaining the same choice without a hint counts
+  as independent work. A confirmed miss even with help resets the review interval.
+  To finish a lesson, try a fresh case without a hint that tests the stated goal.
   To demonstrate retention, do that again after a delay.
 - **It tests after a delay.** Getting something right five minutes after reading it says
   little. Every idea comes back on a later day, in a new setting when possible.

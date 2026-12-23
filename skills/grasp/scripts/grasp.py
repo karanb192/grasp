@@ -499,7 +499,7 @@ def cmd_resume(args):
     ensure_home()
     pending = {}
     for lesson in lesson_status(args.subject).values():
-        key = slug(lesson["subject"])
+        key = (slug(lesson["subject"]), lesson.get("target"))
         if "next" in lesson or not pending.get(key, {}).get("next"):
             pending[key] = lesson
     print(json.dumps([r for r in pending.values() if r.get("next", True)], ensure_ascii=False))

@@ -151,8 +151,10 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
 2. **Plan only the opening pair.** Write nothing else yet, so the first question
    arrives fast. The pair is the model's test for judgment: a decision worth thinking about,
    then the same decision with one detail changed. Both items are `judgment`, share one
-   `idea`, and use `contrasting-cases`. Change one detail that can affect the choice.
-   Sometimes the same answer still holds. Ask for the choice and reason together.
+   `idea`, and use `contrasting-cases`. Pick a tempting wrong answer and a result
+   they can check independently. Make a numerical difference clear or use an exact
+   tie. Change just one detail. Sometimes the same answer still holds. Ask for the
+   choice and reason together.
 3. **Ask the pair, and reveal nothing.** Ask the first. If the required reason is missing,
    ask “What led you there?” once without a hint. An unchanged choice explained without
    help uses `--initial` with `--reason` and counts as unaided. Keep both stages as
@@ -201,10 +203,10 @@ did.
 
 "Teach me this." Follow the model's own order.
 
-1. **Target.** For a return or an unclear goal, run `grasp.py resume "<subject>"`
-   (omit the subject if unknown). For an
-   unfinished lesson, reuse its target and begin with its next task unless the learner
-   changed direction. If several subjects fit, ask which. An older record may have only
+1. **Target.** Before the first question of every lesson, run `grasp.py resume "<subject>"`
+   (omit the subject if unknown). For a matching lesson, reuse its exact target and
+   saved quality, then begin with its next task. If several goals fit, ask which one.
+   If they want a different goal, name it separately. An older record may have only
    a target. Pick a fresh task for it without assuming what they passed.
    Identify the test that fits their goal, standard, allowed aids and time horizon.
 2. **Place the subject.** Start the concept card with the question they came for.

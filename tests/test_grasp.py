@@ -59,6 +59,21 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_completing_a_different_goal_keeps_the_original_task(self):
+        self.add(item("growth", "understanding"), item("growth", "application"))
+        start = ("start", "learn", "compound interest", "--target")
+        first = self.run_cli(*start, "compare offers", "--quality", "application").stdout.strip()
+        self.run_cli("finish", first, "--next", "include fees")
+        second = self.run_cli(*start, "predict growth", "--quality", "understanding").stdout.strip()
+        self.record(second, 1, "got")
+        self.run_cli("finish", second, "--complete")
+        pending, = json.loads(self.run_cli("resume", "compound interest").stdout)
+        self.assertEqual((pending["next"], pending["quality"]), ("include fees", "application"))
+        final = self.run_cli(*start, pending["target"], "--quality", pending["quality"]).stdout.strip()
+        self.record(final, 2, "got")
+        self.run_cli("finish", final, "--complete")
+        self.assertEqual(json.loads(self.run_cli("resume").stdout), [])
+
     def test_a_neutral_request_for_a_reason_keeps_the_choice_unaided(self):
         self.add(item("growth", "application"))
         self.record(self.session(), 1, "got")
