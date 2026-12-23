@@ -48,18 +48,22 @@ compound interest                       check · 3 Dec 2026
 This card is the script's real output for a hand-entered session, not a transcript of a
 person learning.
 
-## The five commands
+## What you can ask
 
 | Say | When |
 |---|---|
 | `check <topic>` | You want to know where you stand |
 | `learn <topic>` | You want to be taught |
 | `continue my lesson` | Resume learning from the next unfinished task |
+| `show my map` | Expand the short map from a lesson without starting a quiz |
 | `keep <link, file or note>` | You just read or watched something and want it to stick |
 | `review` | You want whatever is due today |
 | `progress` | You want to see your record |
 
 Ordinary sentences work too: "quiz me on what I saved" is a review.
+
+The tutor shows a few lines about where the topic fits, what sits beside it and what
+it depends on. It updates the saved map as the lesson uncovers new connections.
 
 If your goal is to compare two loans and you only practised calculating interest,
 the lesson card can offer both paths. Say `review` to revisit the calculation when

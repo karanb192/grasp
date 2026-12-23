@@ -3,7 +3,8 @@ name: grasp
 description: >-
   Learn something so that it lasts. Use when the user says "check <topic>", "do I really know
   <topic>", "quiz me on <topic>", "learn <topic>", "teach me <topic>", "keep this", "make this
-  stick", "continue my lesson", "review", "what is due", "progress", or "/grasp". Tests what they know, teaches the
+  stick", "continue my lesson", "show my map", "review", "what is due", "progress", or
+  "/grasp". Tests what they know, teaches the
   gap, saves every attempt, and brings each idea back after a delay. Not for a quick factual
   answer: answer that directly, then offer a check.
 ---
@@ -70,12 +71,25 @@ People use ordinary words. Route by what they want:
 | To find out where they stand on a named topic: "do I know X", "quiz me on X" | `check` |
 | To be taught, or to understand something: "teach me X", "help me understand this" | `learn` |
 | To pick up an unfinished lesson: "continue my lesson" | `learn` with the saved goal |
+| To see a saved subject map: "show my map" | Show the map as described below |
 | To hold on to something they read, watched or were told: a link, a file, a note | `keep` |
 | Whatever is due, with no topic named: "review", "quiz me on what I saved" | `review` |
 | To see their record: "how am I doing" | `progress` |
 | A quick fact | Answer it. Then offer `check` in one line. |
 
 If a request fits two, ask one short question.
+
+## Show the map
+
+Use the current subject, asking which only if unclear. Run `grasp.py map "<subject>" --show`.
+On request, show the full saved map without starting a session or giving a quiz. If none
+exists, say so and offer to build it in a lesson.
+
+In a lesson, show only a few labelled lines. Start with the learner's question. Use
+**Family** for the wider group, **Here** for the topic and the question it answers,
+**Beside it** for alternatives in the same group and **Within it** for kinds of the topic.
+Keep parts and prerequisites separate. Omit labels that add nothing for this goal.
+Showing a connection gives no evidence that the learner can make it.
 
 ## Choosing what to teach and test
 
@@ -160,7 +174,8 @@ did.
    Write or revise the map from the concept card in the model: start with the question they
    came for, leave what does not matter blank, and keep every earlier entry that still
    holds. Save it by piping the full text to `grasp.py map "<subject>"`, adding `--replace`
-   when a map already exists. Show it in a few lines.
+   when a map already exists. Show the short view above. When resuming, skip an unchanged
+   introduction unless it helps with the next task.
 3. **Choose the material.** Consider what the learner needs beyond the first explanation.
    Pick examples and a way to check answers. Go straight to the first question.
 4. **Try first.** Ask a question before you explain anything.
@@ -184,7 +199,9 @@ did.
    when they pass the test from step 1 or the time is up. If they demonstrated the whole
    target with the agreed help, run `grasp.py finish <session> --complete`. Otherwise run
    `grasp.py finish <session> --next "<specific unfinished task and allowed help>"`.
-   Name what remains untested. Show `grasp.py card <session>` unchanged. If they stopped
+   Name what remains untested. If the lesson changed a relationship, example or prerequisite,
+   reread the saved map, keep the parts that still hold and save the revision with `--replace`.
+   Show `grasp.py card <session>` unchanged. If they stopped
    before any attempt, just tell them the next task. Continuing a lesson and reviewing
    earlier practice are separate choices.
 
