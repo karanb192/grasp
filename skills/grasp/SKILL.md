@@ -41,18 +41,19 @@ path. There is no other setup.
    calculation, a direct observation or a passage that supports the answer whenever possible.
    If the answer rests on your reasoning alone, mark it provisional. When challenged, examine
    the learner's counterexample or look up the disputed point before defending a grade.
-5. **Grade against the item's rule, nothing else.** A vague or partly right answer is
-   `missed`. Never credit an insight the learner did not state. If the rule would mark the
-   item's own stored answer wrong, the item is broken: do not grade with it.
+5. **Check the question before grading.** Could someone answer exactly what you asked and
+   still fail the rule? Fix the prompt or ask for the omitted part. If their example breaks
+   your key, acknowledge what holds and test their proposed fix separately. A faulty key
+   cannot establish a miss. Follow the grading notes in [references/items.md](references/items.md).
+   Never credit an insight the learner did not state.
 6. **Say what they did, never what they are.** One answer is a first reading. "You worked out
    1,210" is true. "You understand compound interest" is not yet known.
 7. **Record each attempt as soon as it is graded** with `grasp.py record`, so a session that
    stops early loses nothing. Two things wait. A check's opening pair is recorded at its
    reveal, because a record call can show the result on the learner's screen. An item whose
    check is `observable` is recorded once they have done the check and told you what they
-   saw: only then add `--observed`. If they do not do it, record without the flag. If what
-   they saw disagrees with the stored answer, the answer key is in doubt: record nothing
-   for that item, tell them, and settle which is right before you go on.
+   saw: only then add `--observed`. If they skip it, the grade stays provisional. If the
+   observation contradicts the key, pause grading and resolve it or save it as unresolved.
 8. **The script owns the numbers.** Never state a score, a count or a date you did not get
    from `grasp.py`. Never edit `log.jsonl` or `PROGRESS.md`. Print the script's card as it is.
 9. **Keep it light.** Plain words, everyday examples, short messages, about ten minutes.
@@ -100,7 +101,7 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
    then the same decision with one detail changed. Both items are `judgment`, share one
    `idea`, and use `contrasting-cases`. [references/items.md](references/items.md) says what
    makes a good pair.
-3. **Ask the pair, and reveal nothing.** Ask the first. Decide `got` or `missed` from its
+3. **Ask the pair, and reveal nothing.** Ask the first. Decide its result from its
    rule and keep the result to yourself: say nothing about it and do not record it yet. Ask
    the second the same way. Both results are now fixed. What happens next changes neither.
 4. **Let them find the deciding detail.** Before any answer is revealed, ask one question:
@@ -111,7 +112,7 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
 5. **Reveal both.** Record the two results exactly as you decided them in step 3. Then give
    each answer and how it was checked, in one or two lines. Say plainly what they did: what
    they got unaided, and what they found once asked.
-6. **A sure and wrong answer in the pair comes first.** Offer once: work on it now, or carry
+6. **A confirmed sure and wrong answer in the pair comes first.** Offer once: work on it now, or carry
    on with the check. Say what they answered, never why they answered it: one miss shows
    which question was missed, and it shows a mistaken belief only when their own words
    stated one. If they choose now, print the card
@@ -134,8 +135,9 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
    give the answer and how it was checked in one or two lines.
 9. **Show the card.** Run `grasp.py card <session>` and print its output unchanged in a code
    block.
-10. **One next step.** Pick from the gap: a sure and wrong answer first, then a miss, then a
-    right but unsure answer. Offer it as `learn <that idea>`. If nothing was missed, say so
+10. **One next step.** Pick from confirmed grades: a sure and wrong answer first, then a miss, then a
+    right but unsure answer. Offer it as `learn <that idea>`. For a doubtful key, offer a fresh
+    checkable case. If all grades were confirmed and nothing was missed, say so
     plainly and point at the delayed test, which is the part that has not been tested.
 
 Every `record` in a check carries a `--note` of at most 60 characters that says what they
@@ -156,7 +158,10 @@ did.
 3. **Choose the material.** Consider what the learner needs beyond the first explanation.
    Pick examples and a way to check answers. Go straight to the first question.
 4. **Try first.** Ask a question before you explain anything.
-5. **Teach the gap** with the technique that builds the missing quality:
+5. **Teach the gap.** When their reasoning is partly right, ask one short question that
+   lets them find the first missing step before you grade or explain. If they spot a
+   problem and propose a fix, ask for a case where the fix could still fail.
+   If they are stuck, move to the technique that builds the missing quality:
 
    | The gap | Technique |
    |---|---|
@@ -196,7 +201,9 @@ did.
 1. `grasp.py due --json`. If its `due` list is empty, tell them the date in `next_due` and
    stop.
 2. `grasp.py start review`.
-3. For each due idea, use an item from `unused_items`. If there is none, write a new item for
+3. For each due idea, prefer an item from `unused_items`. When `needs_check` is true, use
+   a fresh case with an independent check. If none is possible, say why and leave it due.
+   If there is no suitable unused item, write a new item for
    the same idea in a different setting and add it under the same `idea` name, so the test
    is of the idea and not of the old question. Mix subjects and ideas. Ask recall items with
    no cue.

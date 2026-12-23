@@ -25,22 +25,23 @@ compound interest                       check · 3 Dec 2026
 
   target: compare two loan offers
 
-  you were sure of   4 of 5
-  you got            4 of 5
+  you were sure of   3 of 4
+  you got            3 of 4
 
   judgment       got it  picked B, gave the reason
   judgment       missed  picked B again  (you were sure)
   application    got it  picked A, worked out 11,268  (you were not sure)
   understanding  got it  said 1,210
-  articulation   got it  clear, no jargon
+  articulation   got it  clear, no jargon  (provisional)
 
   one question per row: a first reading, not a verdict.
 
   sure and wrong: 1. These are the ones to revisit first.
   right but not sure: 1. Worth one more look.
-  not tested today: retention, connection, recall, fluent-performance
+  not confirmed today: retention, connection, recall, fluent-performance, articulation
   retention can only be tested after a delay.
-  1 of 5 answer keys had no independent check. Treat those results as provisional.
+  1 of 5 answer keys had no independent check.
+  Scores use confirmed grades only. Try a fresh case for the rest.
   next test: 5 Dec 2026. To take it, say: review
 ```
 
@@ -68,6 +69,10 @@ reading. Use `keep` to practise specific ideas from it later.
 
 ## What is different about it
 
+- **You can challenge a grade.** In a lesson, the tutor asks a focused follow-up on a
+  partial answer. If your example breaks the answer key, the tutor revisits it. An
+  unresolved objection or provisional grade stays visible without changing your score
+  or an existing review date.
 - **It checks its own answer keys.** A question whose answer is a number is worked out by
   the script before you see it. A question from a text, a file or your own note carries the
   quoted passage. When no independent check exists, the card says the result is provisional.

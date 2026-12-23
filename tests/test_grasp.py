@@ -59,6 +59,34 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_doubtful_grades_leave_an_existing_review_alone(self):
+        self.add(item("growth", "application"), item("growth", "application", check={"kind": "none"}))
+        self.record(self.session(), 1, "got")
+        self.day = "2026-12-05"
+        self.record(self.session("review"), 1, "got")
+        self.day = "2026-12-12"
+        session = self.session("review")
+        self.record(session, 2, "missed")
+        self.record(session, 1, "unresolved", "yes", "--note", "ambiguous units")
+        due = json.loads(self.run_cli("due", "--json").stdout)["due"][0]
+        self.assertEqual((due["due"], due["passes_after_delay"], due["needs_check"]), (self.day, 1, True))
+        card = self.run_cli("card", session).stdout
+        self.assertIn("unresolved", card)
+        self.assertNotIn("sure and wrong", card)
+        self.assertIn("When you were sure: right 2 of 2.", self.run_cli("progress").stdout)
+        self.run_cli("validate")
+
+    def test_dispute_retracts_a_grade_without_adding_an_attempt(self):
+        self.add(item("growth", "application"))
+        session = self.session()
+        self.record(session, 1, "missed")
+        self.run_cli("dispute", session, "compound-interest-1", "--note", "two readings")
+        card = self.run_cli("card", session).stdout
+        self.assertIn("two readings", card)
+        self.assertNotIn("missed", card)
+        self.assertIn("1 attempts", self.run_cli("validate").stdout)
+        self.assertIn("5 Dec 2026", card)
+
     def test_first_check_gives_a_card_and_a_later_date(self):
         self.add(item("growth on growth", "understanding"), item("monthly versus yearly", "application"),
                  item("monthly versus yearly", "judgment"))

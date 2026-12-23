@@ -92,7 +92,16 @@ no independent check and says so.
 
 ## Notes on grading
 
-- Decide `got` or `missed` from the rule before you say anything about the answer.
+- In a lesson, let the learner complete their reasoning before grading. In a check or
+  review, preserve the unaided decision. Never give a hint between the opening cases.
+  A response that still falls short of a sound, fully stated rule is `missed`.
+- Test a counterexample even when it comes inside an answer. Give provisional feedback
+  on an unchecked key. For an actual objection, settle it before grading. If the key
+  fails or the objection remains open, use `record <session> <item> unresolved --note
+  "<objection>"` with the usual confidence flag. If already recorded, use
+  `dispute <session> <item> --note "<objection>"` and show the revised card.
+  Preserve the original attempt. Use a fresh, independently checked item for the same
+  idea to assess it again. Only confirmed grades count toward scores and change the interval.
 - The script can prove a number. It cannot prove that your rule fits your answer. Read the
   two together before you add an item; if a rule would mark the stored answer wrong, the
   item is broken. Do not grade with it. Tell the learner, fix it, and ask again.

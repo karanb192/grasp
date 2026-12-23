@@ -182,7 +182,21 @@ def log_rows():
 
 
 def attempts():
-    return [row for row in log_rows() if row.get("type") == "attempt"]
+    rows = []
+    latest = {}
+    for row in log_rows():
+        if row.get("type") == "attempt":
+            rows.append(row)
+            latest[row["session"], row["item"]] = row
+        elif row.get("type") == "dispute":
+            previous = latest.get((row["session"], row["item"]))
+            if previous:
+                previous.update(result="unresolved", objection=row["note"])
+    return rows
+
+
+def confirmed(row):
+    return row.get("checked") and row["result"] != "unresolved"
 
 
 def subject_names():
@@ -335,21 +349,25 @@ def idea_states(rows=None):
     """Per idea: last attempt date, streak of passes after a delay, next due date."""
     states = {}
     ladder = gaps()
+    read = met_dates()
     for row in rows if rows is not None else attempts():
         state = states.setdefault(idea_key(row), {"last": None, "streak": 0, "items": [], "attempts": 0})
-        # Any miss resets the gap; only a pass after a delay earns a longer one.
-        if row["result"] == "missed":
-            state["streak"] = 0
-        elif row.get("delayed"):
-            state["streak"] += 1
-        state["last"] = row["date"]
+        # The first encounter starts a review. Uncertain grades cannot move it.
+        if confirmed(row):
+            if row["result"] == "missed":
+                state["streak"] = 0
+            elif row.get("delayed"):
+                state["streak"] += 1
+            state["last"] = row["date"]
+        elif state["last"] is None and idea_key(row) not in read:
+            state["last"] = row["date"]
+        state["needs_check"] = not confirmed(row)
         state["attempts"] += 1
         if row["item"] not in state["items"]:
             state["items"].append(row["item"])
         state["last_item"] = row["item"]
     # An idea the learner read and kept, but has not been tested on, is still scheduled.
     # A question that was only prepared and never asked is not: they never met it.
-    read = met_dates()
     for key in read:
         states.setdefault(key, {"last": None, "streak": 0, "items": [], "attempts": 0, "last_item": None})
     for key, state in states.items():
@@ -466,6 +484,18 @@ def cmd_map(args):
     print(path)
 
 
+def cmd_dispute(args):
+    ensure_home()
+    match = next((r for r in reversed(attempts())
+                  if r["session"] == args.session and r["item"] == args.item), None)
+    if not match or match["result"] == "unresolved" or not args.note.strip():
+        raise Problem("give a recorded grade and a short objection")
+    append_jsonl(home() / "log.jsonl", {"type": "dispute", "session": args.session,
+                                       "item": args.item, "note": args.note})
+    print("Marked unresolved. Use a fresh case with an independent check.")
+    refresh_progress()
+
+
 def cmd_record(args):
     ensure_home()
     session = session_row(args.session)
@@ -475,6 +505,8 @@ def cmd_record(args):
     if session["command"] != "review" and item["subject"] != session["subject"]:
         raise Problem(f"item {item['id']} belongs to {item['subject']}, but this session is on {session['subject']}")
     kind = item["check"]["kind"]
+    if args.result == "unresolved" and not (args.note or "").strip():
+        raise Problem("give the objection with --note")
     rows = attempts()
     row = {
         "type": "attempt",
@@ -505,23 +537,29 @@ def card_text(session):
     if not rows:
         raise Problem(f"session {session} has no recorded attempts yet")
     total = len(rows)
-    got = sum(row["result"] == "got" for row in rows)
-    sure = sum(row["sure"] for row in rows)
-    sure_wrong = sum(row["sure"] and row["result"] == "missed" for row in rows)
-    unsure_right = sum((not row["sure"]) and row["result"] == "got" for row in rows)
+    graded = [r for r in rows if confirmed(r)]
+    got = sum(row["result"] == "got" for row in graded)
+    sure = sum(row["sure"] for row in graded)
+    sure_wrong = sum(row["sure"] and row["result"] == "missed" for row in graded)
+    unsure_right = sum((not row["sure"]) and row["result"] == "got" for row in graded)
     title = info.get("subject_name") or info["subject"]
     head = f"{info['command']} · {nice_date(info['date'])}"
     lines = [f"{title}{' ' * max(2, 58 - len(title) - len(head))}{head}", ""]
     if info.get("target"):
         lines += [f"  target: {info['target']}", ""]
-    lines.append(f"  you were sure of   {sure} of {total}")
-    lines.append(f"  you got            {got} of {total}")
+    if graded:
+        lines.append(f"  you were sure of   {sure} of {len(graded)}")
+        lines.append(f"  you got            {got} of {len(graded)}")
     lines.append("")
     width = max(len(row["quality"]) for row in rows)
     for row in rows:
-        mark = "got it" if row["result"] == "got" else "missed"
+        mark = "got it" if row["result"] == "got" else row["result"]
         flag = ""
-        if row["sure"] and row["result"] == "missed":
+        if mark == "unresolved":
+            flag = "  " + row.get("objection", "")
+        elif not confirmed(row):
+            flag = "  (provisional)"
+        elif row["sure"] and row["result"] == "missed":
             flag = "  (you were sure)"
         elif not row["sure"] and row["result"] == "got":
             flag = "  (you were not sure)"
@@ -531,17 +569,20 @@ def card_text(session):
         lines.append(f"  sure and wrong: {sure_wrong}. These are the ones to revisit first.")
     if unsure_right:
         lines.append(f"  right but not sure: {unsure_right}. Worth one more look.")
-    tested = {row["quality"] for row in rows}
+    tested = {row["quality"] for row in graded}
     untested = [quality for quality in QUALITIES if quality not in tested]
-    if not any(row["delayed"] for row in rows):
+    if not any(row["delayed"] for row in graded):
         untested.insert(0, "retention")
     if untested:
-        lines.append(f"  not tested today: {', '.join(untested)}")
+        lines.append(f"  not confirmed today: {', '.join(untested)}" if len(graded) < total
+                     else f"  not tested today: {', '.join(untested)}")
         if "retention" in untested:
             lines.append("  retention can only be tested after a delay.")
     unchecked = sum(not row.get("checked") for row in rows)
     if unchecked:
-        lines.append(f"  {unchecked} of {total} answer keys had no independent check. Treat those results as provisional.")
+        lines.append(f"  {unchecked} of {total} answer keys had no independent check.")
+    if len(graded) < total:
+        lines.append("  Scores use confirmed grades only. Try a fresh case for the rest.")
     states = idea_states()
     due = min(states[idea_key(row)]["due"] for row in rows)
     lines.append(f"  next test: {nice_date(due)}. To take it, say: review")
@@ -567,6 +608,7 @@ def due_list(include_all=False):
             "due": state["due"],
             "days_overdue": (today() - dt.date.fromisoformat(state["due"])).days,
             "passes_after_delay": state["streak"],
+            "needs_check": state.get("needs_check", False),
             "last_item": state.get("last_item"),
             "items": candidates,
             "unused_items": [item_id for item_id in candidates if item_id not in state["items"]],
@@ -606,7 +648,8 @@ def progress_text():
         return "\n".join(lines) + "\n"
     names = subject_names()
     for subject in sorted({key[0] for key in states}):
-        mine = [row for row in rows if row["subject"] == subject]
+        practice = [row for row in rows if row["subject"] == subject]
+        mine = [r for r in practice if confirmed(r)]
         waiting = sum(1 for key, state in states.items() if key[0] == subject and not state["attempts"])
         lines += [f"## {names.get(subject, subject)}", "", "| Quality | Last 5 attempts | Latest |", "|---|---|---|"]
         for quality in QUALITIES:
@@ -631,9 +674,10 @@ def progress_text():
             unsure = [row for row in mine if not row["sure"]]
             lines.append(f"When you were sure: right {sum(r['result'] == 'got' for r in sure)} of {len(sure)}. "
                          f"When you were not sure: right {sum(r['result'] == 'got' for r in unsure)} of {len(unsure)}.")
-        unchecked = sum(not row.get("checked") for row in mine)
-        if unchecked:
-            lines.append(f"{unchecked} of {len(mine)} results rest on an answer key with no independent check.")
+        if len(practice) != len(mine):
+            unresolved = sum(r["result"] == "unresolved" for r in practice)
+            lines.append(f"Outside scores: {len(practice) - len(mine) - unresolved} provisional, "
+                         f"{unresolved} unresolved.")
         due = min(state["due"] for key, state in states.items() if key[0] == subject)
         lines += [f"Next test: {due}.", ""]
     return "\n".join(lines) + "\n"
@@ -669,6 +713,7 @@ def cmd_validate(args):
             items[item.get("id")] = item
             found += [f"{label}: {problem}" for problem in item_problems(item)]
     sessions = set()
+    recorded = set()
     for number, row in enumerate(log_rows(), 1):
         if row.get("type") == "session":
             if row.get("session") in sessions:
@@ -679,8 +724,12 @@ def cmd_validate(args):
                 found.append(f"log line {number}: attempt on unknown item {row.get('item')!r}")
             if row.get("session") not in sessions:
                 found.append(f"log line {number}: attempt in unknown session {row.get('session')!r}")
-            if row.get("result") not in ("got", "missed"):
-                found.append(f"log line {number}: result must be got or missed")
+            if row.get("result") not in ("got", "missed", "unresolved"):
+                found.append(f"log line {number}: invalid result")
+            recorded.add((row.get("session"), row.get("item")))
+        elif row.get("type") == "dispute":
+            if (row.get("session"), row.get("item")) not in recorded or not row.get("note"):
+                found.append(f"log line {number}: invalid dispute")
         else:
             found.append(f"log line {number}: unknown type {row.get('type')!r}")
     if found:
@@ -712,11 +761,16 @@ def main(argv=None):
     record = sub.add_parser("record", help="record one attempt")
     record.add_argument("session")
     record.add_argument("item")
-    record.add_argument("result", choices=["got", "missed"])
+    record.add_argument("result", choices=["got", "missed", "unresolved"])
     record.add_argument("--sure", choices=["yes", "no"], required=True)
     record.add_argument("--note")
     record.add_argument("--observed", action="store_true", help="the learner carried out the item's observable check")
     record.set_defaults(run=cmd_record)
+    dispute = sub.add_parser("dispute", help="withdraw the last grade for this session and item")
+    dispute.add_argument("session")
+    dispute.add_argument("item")
+    dispute.add_argument("--note", required=True)
+    dispute.set_defaults(run=cmd_dispute)
     card = sub.add_parser("card", help="print the result card for a session")
     card.add_argument("session")
     card.set_defaults(run=cmd_card)
