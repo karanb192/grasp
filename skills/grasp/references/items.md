@@ -114,7 +114,8 @@ no independent check and says so.
   was given. For a changed choice or a hint, use `--initial "<first choice>" --final
   "<completed answer>"` instead.
   Keep each brief. Pass `--initial-sure yes|no` and `--sure yes|no` only for the stages
-  where confidence was stated. Never carry it forward. A correction earns credit as
+  where confidence was stated. For `--reason`, the same choice keeps its confidence
+  unless they update it. Never carry it to a changed answer. A correction earns credit as
   prompted. If a hint precedes their first answer, use `--prompted` without inventing a
   first choice. Neither case proves independent performance. A tool allowed by the goal
   (such as notes) is not a tutor prompt. Once you give feedback or show the solution,

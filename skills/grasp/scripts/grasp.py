@@ -381,6 +381,9 @@ def review_history(rows):
         state = states.setdefault(idea_key(row), {"last": None, "streak": 0, "items": [], "attempts": 0})
         source = sessions[row["session"]]
         goal = source.get("goal_quality")
+        changed = bool(goal and state.get("quality") and goal != state["quality"])
+        if changed:
+            state.update(streak=0, attempts=0)
         if "quality" not in state or (source["command"] != "review" and
                                       (goal or not state.get("target") or not state.get("established"))):
             state["quality"] = goal or row["quality"]
@@ -389,8 +392,12 @@ def review_history(rows):
                 state["established"] = True
         if row["item"] not in state["items"]:
             state["items"].append(row["item"])
+        state["last_item"] = row["item"]
         if state["last"] is None and idea_key(row) not in read:
             state["last"] = row["date"]
+        miss = confirmed(row) and row["result"] == "missed"
+        if miss:
+            state.update(streak=0, last=row["date"])
         # Explaining an idea in review cannot stand in for applying it.
         if state["target"] and row["quality"] != state["quality"]:
             if row.get("delayed"):
@@ -401,18 +408,15 @@ def review_history(rows):
                 state["needs_check"] = True
             continue
         # The first encounter starts a review. Uncertain grades cannot move it.
-        if independent(row) or (confirmed(row) and row["result"] == "missed"):
+        if independent(row) or miss:
             state["established"] = True
-            if independent(row) and row.get("delayed"):
+            if independent(row) and row.get("delayed") and not changed:
                 delayed.append(row)
-            if row["result"] == "missed":
-                state["streak"] = 0
-            elif row.get("delayed"):
-                state["streak"] += 1
+                if not miss:
+                    state["streak"] += 1
             state["last"] = row["date"]
         state["needs_check"] = not independent(row)
         state["attempts"] += 1
-        state["last_item"] = row["item"]
     # An idea the learner read and kept, but has not been tested on, is still scheduled.
     # A question that was only prepared and never asked is not: they never met it.
     for key in read:
@@ -648,6 +652,8 @@ def cmd_record(args):
             raise Problem("a prompted answer needs both --initial and --final")
         row.update(initial=args.initial, initial_sure=CONFIDENCE[args.initial_sure or "unstated"],
                    final=args.final)
+        if args.reason is not None and row["sure"] is None:
+            row["sure"] = row["initial_sure"]
     if args.note:
         row["note"] = args.note
     append_jsonl(home() / "log.jsonl", row)
@@ -828,7 +834,7 @@ def progress_text():
     for subject in sorted({key[0] for key in states}):
         practice = [row for row in rows if row["subject"] == subject]
         mine = [r for r in practice if confirmed(r)]
-        waiting = sum(1 for key, state in states.items() if key[0] == subject and not state["attempts"])
+        waiting = sum(1 for key, state in states.items() if key[0] == subject and not state["items"])
         lines += [f"## {names.get(subject, subject)}", "", "| Quality | Last 5 attempts | Latest |", "|---|---|---|"]
         for quality in QUALITIES:
             tagged = [row for row in mine if row["quality"] == quality]

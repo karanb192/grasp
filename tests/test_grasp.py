@@ -59,6 +59,49 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_reason_keeps_stated_confidence_unless_the_learner_updates_it(self):
+        self.add(item("growth", "judgment"))
+        sid = self.session()
+        args = ("record", sid, "compound-interest-1", "missed", "--initial", "1200",
+                "--initial-sure", "yes", "--reason", "same interest both years")
+        self.run_cli(*args)
+        self.assertIn("sure and wrong: 1", self.run_cli("card", sid).stdout)
+        self.run_cli(*args, "--sure", "no")
+        self.assertIn("you were sure of   1 of 2", self.run_cli("card", sid).stdout)
+
+    def test_easier_miss_resets_the_goal_but_easier_pass_cannot_extend_it(self):
+        self.add(item("growth", "application"), item("growth", "judgment"))
+        def check():
+            return self.run_cli("start", "check", "compound interest", "--target", "compare loans",
+                                "--quality", "application").stdout.strip()
+        def due():
+            return json.loads(self.run_cli("due", "--all", "--json").stdout)["due"][0]
+        self.record(check(), 1, "got")
+        self.day = "2026-12-05"
+        self.record(self.session("review"), 1, "got")
+        self.day = "2026-12-06"
+        sid = check()
+        self.record(sid, 2, "got")
+        self.assertEqual(due()["due"], "2026-12-12")
+        self.record(sid, 2, "missed")
+        self.assertEqual((due()["quality"], due()["due"]), ("application", "2026-12-08"))
+        self.assertEqual(due()["last_item"], "compound-interest-2")
+        self.assertIn("| retention | 1 of 1", self.run_cli("progress").stdout)
+
+    def test_new_ability_does_not_inherit_delayed_passes(self):
+        self.add(item("growth", "understanding"), item("growth", "application"))
+        start = ("start", "learn", "compound interest")
+        first = self.run_cli(*start, "--target", "predict", "--quality", "understanding").stdout.strip()
+        self.record(first, 1, "got")
+        self.day = "2026-12-05"
+        self.record(self.session("review"), 1, "got")
+        self.day = "2026-12-12"
+        new = self.run_cli(*start, "--target", "compare", "--quality", "application").stdout.strip()
+        self.record(new, 2, "got")
+        due = json.loads(self.run_cli("due", "--all", "--json").stdout)["due"][0]
+        self.assertEqual((due["passes_after_delay"], due["due"]), (0, "2026-12-14"))
+        self.assertIn("not tested today: retention", self.run_cli("card", new).stdout)
+
     def test_completing_a_different_goal_keeps_the_original_task(self):
         self.add(item("growth", "understanding"), item("growth", "application"))
         start = ("start", "learn", "compound interest", "--target")
