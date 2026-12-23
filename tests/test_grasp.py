@@ -59,6 +59,19 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_a_warm_up_cannot_substitute_for_the_final_task(self):
+        self.add(item("growth", "understanding"), item("fees", "application"))
+        lesson = self.session("learn")
+        self.record(lesson, 1, "got")
+        self.record(lesson, 2, "got", "yes", "--prompted")
+        self.assertIn("use --next", self.run_cli("finish", lesson, "--complete", ok=False).stderr)
+        self.record(lesson, 2, "got")
+        self.run_cli("finish", lesson, "--complete")
+        self.assertIn("target met", self.run_cli("card", lesson, "--brief").stdout)
+        self.run_cli("dispute", lesson, "compound-interest-2", "--note", "missing fee")
+        self.assertNotIn("target met", self.run_cli("card", lesson, "--brief").stdout)
+        self.assertTrue(json.loads(self.run_cli("resume").stdout))
+
     def test_brief_card_keeps_evidence_and_resume_separate(self):
         self.add(item("growth", "application"), item("rates", "judgment", check={"kind": "none"}))
         session = self.session("learn")

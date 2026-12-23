@@ -228,8 +228,8 @@ did.
    idea again on a fresh case. Keep the first choice and any
    correction before feedback together in one attempt, flagged as prompted.
 6. **Finish.** When the parts must work together for their target, test them together. Stop
-   when they pass the test from step 1 or the time is up. Only a confirmed success on
-   the whole target with the agreed tools and no tutor prompt earns
+   when they pass the test from step 1 or the time is up. Only a confirmed success
+   on the final attempt covering the whole target with the agreed tools and no tutor prompt earns
    `grasp.py finish <session> --complete`. An earlier warm-up cannot qualify. Otherwise run
    `grasp.py finish <session> --next "<specific unfinished task and allowed help>"`.
    Name what remains untested. If the lesson changed a relationship, example or prerequisite,

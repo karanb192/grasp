@@ -182,18 +182,21 @@ def log_rows():
     return read_jsonl(home() / "log.jsonl")
 
 
-def attempts():
-    rows = []
+def graded_log():
+    rows = log_rows()
     latest = {}
-    for row in log_rows():
+    for row in rows:
         if row.get("type") == "attempt":
-            rows.append(row)
             latest[row["session"], row["item"]] = row
         elif row.get("type") == "dispute":
             previous = latest.get((row["session"], row["item"]))
             if previous:
                 previous.update(result="unresolved", objection=row["note"])
     return rows
+
+
+def attempts():
+    return [r for r in graded_log() if r.get("type") == "attempt"]
 
 
 def confirmed(row):
@@ -450,14 +453,20 @@ def cmd_start(args):
     print(session)
 
 
+def passed(row):
+    return row is not None and independent(row) and row["result"] == "got"
+
+
 def lesson_status(subject=None, *, include_withdrawn=False):
     lessons = {}
-    successes = {r["session"] for r in attempts() if independent(r) and r["result"] == "got"}
-    for row in log_rows():
+    last = {}
+    for row in graded_log():
         if row["type"] == "session" and row["command"] == "learn":
             lessons[row["session"]] = {"subject": row["subject_name"], "target": row.get("target")}
+        elif row["type"] == "attempt":
+            last[row["session"]] = row
         elif row["type"] == "finish":
-            if include_withdrawn or row["next"] or row["session"] in successes:
+            if include_withdrawn or row["next"] or passed(last.get(row["session"])):
                 lessons[row["session"]]["next"] = row["next"]
     if subject:
         lessons = {sid: data for sid, data in lessons.items() if slug(data["subject"]) == slug(subject)}
@@ -483,9 +492,10 @@ def cmd_finish(args):
         raise Problem("describe the next task")
     if "next" in lessons[args.session]:
         raise Problem("this lesson already has a closing record")
-    if args.complete and not any(r["session"] == args.session and independent(r)
-                                 and r["result"] == "got" for r in attempts()):
-        raise Problem("use --next until a checked answer demonstrates the target without a prompt")
+    if args.complete:
+        last = next((r for r in reversed(attempts()) if r["session"] == args.session), None)
+        if not passed(last):
+            raise Problem("use --next until the final checked answer meets the target without a prompt")
     append_jsonl(home() / "log.jsonl", {"type": "finish", "session": args.session, "next": args.next})
     print("Lesson saved." if args.next else "Target met.")
 

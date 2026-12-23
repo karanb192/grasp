@@ -135,6 +135,8 @@ If you stop early, tell the tutor so it can record your answers. Closing the cha
 the reveal can lose the answers still waiting for feedback.
 The script rebuilds scores and review dates from the log. Earlier attempts stay in the
 log even when their provisional grades no longer count toward scores or change intervals.
+If the last answer before a lesson closed needed a prompt or its grade no longer holds,
+the lesson can reappear when you ask to continue.
 It is an ordinary folder, so you can copy it or keep it in a private repository yourself.
 The script only writes into a folder it created: it refuses one that already holds other
 files.
