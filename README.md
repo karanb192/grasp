@@ -59,6 +59,13 @@ person learning.
 
 Ordinary sentences work too: "quiz me on what I saved" is a review.
 
+## Learning with or without a reference
+
+You can start with a topic alone. The tutor draws on its own knowledge and looks things
+up as needed. If you share an article, it can also explain a missing prerequisite or
+compare approaches the article leaves out. Ask it to stick to the article for a close
+reading. Use `keep` to practise specific ideas from it later.
+
 ## What is different about it
 
 - **It checks its own answer keys.** A question whose answer is a number is worked out by

@@ -73,6 +73,20 @@ People use ordinary words. Route by what they want:
 
 If a request fits two, ask one short question.
 
+## Choosing what to teach and test
+
+Let the learner's goal set the scope of the map, explanations and practice. Use your own
+knowledge for familiar material. Look up changing facts, uncertain claims and disputed
+points. Fetch additional sources when they fill a gap or the learner asks. Skip routine
+source announcements.
+
+When the learner shares a text, read it. Bring in other perspectives, examples and missing
+prerequisites where they help. Make clear which ideas you added. Stay within the text when
+the learner requests that limit. For `keep`, save the ideas they chose from the material.
+
+If a source is unavailable, say which point you cannot verify. Continue with what you can
+teach reliably. When the task depends on the exact text, ask for the relevant passage.
+
 ## check
 
 "Do I really know this?" A test with feedback. It teaches nothing unless they ask.
@@ -138,8 +152,8 @@ did.
    came for, leave what does not matter blank, and keep every earlier entry that still
    holds. Save it by piping the full text to `grasp.py map "<subject>"`, adding `--replace`
    when a map already exists. Show it in a few lines.
-3. **Name the sources.** Say what will explain, what will set practice and what will mark.
-   If you are all three, say so, and lean on independent checks.
+3. **Choose the material.** Consider what the learner needs beyond the first explanation.
+   Pick examples and a way to check answers. Go straight to the first question.
 4. **Try first.** Ask a question before you explain anything.
 5. **Teach the gap** with the technique that builds the missing quality:
 
