@@ -204,7 +204,7 @@ def confirmed(row):
 
 
 def prompted(row):
-    return "initial" in row or row.get("prompted", False)
+    return row.get("prompted", False) or ("initial" in row and not row.get("reason_only"))
 
 
 def independent(row):
@@ -401,9 +401,9 @@ def review_history(rows):
                 state["needs_check"] = True
             continue
         # The first encounter starts a review. Uncertain grades cannot move it.
-        if independent(row):
+        if independent(row) or (confirmed(row) and row["result"] == "missed"):
             state["established"] = True
-            if row.get("delayed"):
+            if independent(row) and row.get("delayed"):
                 delayed.append(row)
             if row["result"] == "missed":
                 state["streak"] = 0
@@ -638,6 +638,11 @@ def cmd_record(args):
     }
     if args.prompted:
         row["prompted"] = True
+    if args.reason is not None:
+        if args.prompted or args.final is not None or not args.reason.strip() or not (args.initial or "").strip():
+            raise Problem("--reason needs an unchanged --initial choice, no hint and no --final")
+        args.final = args.reason
+        row["reason_only"] = True
     if args.initial is not None or args.final is not None or args.initial_sure is not None:
         if not (args.initial or "").strip() or not (args.final or "").strip():
             raise Problem("a prompted answer needs both --initial and --final")
@@ -717,8 +722,9 @@ def card_text(session, brief=False):
         lines.append(f"  {row['quality']:<{width}}  {mark:<6}  {row.get('note', '')}{flag}".rstrip())
         if "initial" in row:
             labels = {True: "sure", False: "unsure", None: "unstated"}
+            stage = "reason without a hint" if row.get("reason_only") else "after a prompt"
             lines.append(f"    before feedback: {row['initial']} ({labels[row['initial_sure']]})"
-                         f" -> {row['final']} ({labels[row['sure']]}) after a prompt")
+                         f" -> {row['final']} ({labels[row['sure']]}) {stage}")
     lines += ["", "  one question per row: a first reading, not a verdict.", ""]
     if sure_wrong:
         lines.append(f"  sure and wrong: {sure_wrong}. These are the ones to revisit first.")
@@ -921,7 +927,9 @@ def cmd_validate(args):
                 found.append(f"log line {number}: invalid confidence")
             if "prompted" in row and not isinstance(row["prompted"], bool):
                 found.append(f"log line {number}: invalid prompt flag")
-            if {"initial", "initial_sure", "final"}.intersection(row):
+            if "reason_only" in row and (row["reason_only"] is not True or row.get("prompted")):
+                found.append(f"log line {number}: invalid reason-only follow-up")
+            if {"initial", "initial_sure", "final", "reason_only"}.intersection(row):
                 if (not all(isinstance(row.get(k), str) and row[k].strip() for k in ("initial", "final"))
                         or "initial_sure" not in row
                         or (row["initial_sure"] is not None and not isinstance(row["initial_sure"], bool))):
@@ -978,6 +986,7 @@ def main(argv=None):
     record.add_argument("result", choices=["got", "missed", "unresolved"])
     record.add_argument("--sure", choices=CONFIDENCE, default="unstated", help="confidence in the graded answer")
     record.add_argument("--initial", help="first choice before a follow-up")
+    record.add_argument("--reason", help="reason supplied for the unchanged first choice without a hint")
     record.add_argument("--prompted", action="store_true", help="a hint came before the first answer")
     record.add_argument("--initial-sure", choices=CONFIDENCE, help="confidence in the first choice")
     record.add_argument("--final", help="completed answer after the prompt, before feedback")

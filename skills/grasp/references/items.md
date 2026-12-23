@@ -109,7 +109,10 @@ no independent check and says so.
 - If a required reason is missing, ask “What led you there?” once, whichever choice they
   made. Give no hint. If a reason is still missing, the answer is `missed`.
 - After a follow-up, grade the completed answer before feedback and record **one** attempt.
-  Include `--initial "<first choice>" --final "<completed answer>"` on the same record call.
+  For an unchanged choice explained after a neutral request, use
+  `--initial "<choice>" --reason "<reason>"`. This counts as unaided only when no hint
+  was given. For a changed choice or a hint, use `--initial "<first choice>" --final
+  "<completed answer>"` instead.
   Keep each brief. Pass `--initial-sure yes|no` and `--sure yes|no` only for the stages
   where confidence was stated. Never carry it forward. A correction earns credit as
   prompted. If a hint precedes their first answer, use `--prompted` without inventing a

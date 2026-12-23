@@ -59,6 +59,32 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_a_neutral_request_for_a_reason_keeps_the_choice_unaided(self):
+        self.add(item("growth", "application"))
+        self.record(self.session(), 1, "got")
+        self.day = "2026-12-05"
+        lesson = self.session("learn")
+        args = ("--initial", "1210", "--reason", "interest on 1100")
+        for bad in (("--reason", "why"), args + ("--prompted",), args + ("--final", "1200")):
+            self.assertIn("--reason", self.record(lesson, 1, "got", "yes", *bad, ok=False).stderr)
+        self.record(lesson, 1, "got", "yes", *args)
+        self.run_cli("finish", lesson, "--complete")
+        self.assertIn("without a prompt: 1 of 1 correct", self.run_cli("card", lesson, "--brief").stdout)
+        self.assertIn("interest on 1100 (sure) reason without a hint", self.run_cli("card", lesson).stdout)
+        self.assertIn("| retention | 1 of 1", self.run_cli("progress").stdout)
+        self.run_cli("validate")
+
+    def test_confirmed_miss_even_with_help_resets_spacing_without_testing_retention(self):
+        self.add(item("growth", "application"))
+        self.record(self.session(), 1, "got")
+        self.day = "2026-12-05"
+        self.record(self.session("review"), 1, "got")
+        self.day = "2026-12-06"
+        self.record(self.session("review"), 1, "missed", "yes", "--prompted")
+        due = json.loads(self.run_cli("due", "--all", "--json").stdout)["due"][0]
+        self.assertEqual((due["passes_after_delay"], due["due"]), (0, "2026-12-08"))
+        self.assertIn("| retention | 1 of 1", self.run_cli("progress").stdout)
+
     def test_goal_survives_simpler_practice_in_any_session(self):
         self.add(item("growth", "application"), item("growth", "understanding"))
         goal = ("compound interest", "--target", "compare loans", "--quality", "application")

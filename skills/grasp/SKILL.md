@@ -154,7 +154,8 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
    `idea`, and use `contrasting-cases`. Change one detail that can affect the choice.
    Sometimes the same answer still holds. Ask for the choice and reason together.
 3. **Ask the pair, and reveal nothing.** Ask the first. If the required reason is missing,
-   ask “What led you there?” once without a hint. Keep both stages of the answer as
+   ask “What led you there?” once without a hint. An unchanged choice explained without
+   help uses `--initial` with `--reason` and counts as unaided. Keep both stages as
    described in the item guide. Give no feedback, then ask the second the same way.
    Both responses are now fixed. The comparison cannot change either grade.
 4. **Let them find the deciding detail.** Before any answer is revealed, ask one question:
