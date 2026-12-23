@@ -7,7 +7,8 @@ It works in any agent that reads skills, such as Claude Code or Codex.
 
 ## What a first session looks like
 
-You type `check compound interest`. It asks what you want to be able to do. Then:
+You type `check compound interest, I want to compare two loan offers`. With a clear
+goal the tutor starts with a decision. It saves the session after your first try.
 
 1. **Two decisions.** It asks you to make a decision, then the same decision with one detail
    changed. Say what decides it. You can add “sure” or “unsure” if you like. It tells you

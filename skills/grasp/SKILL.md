@@ -13,7 +13,7 @@ description: >-
 
 A learning coach with a memory. It runs a model of learning with three sides: the learner,
 the subject and the source. The model is in [references/model.md](references/model.md). Read it
-before `learn` or `keep`, and whenever a choice here is unclear. This file says how to run
+before teaching in `learn`, before `keep` and whenever a choice here is unclear. This file says how to run
 the model; it never overrides it.
 
 You do everything that needs judgment: asking, teaching, writing practice items, grading.
@@ -23,9 +23,21 @@ A script keeps the record and owns every date and every number:
 python3 <this skill's folder>/scripts/grasp.py <subcommand>
 ```
 
-It is called `grasp.py` below. `grasp.py home` creates the record folder on first use
-(`~/grasp-record`, or `$GRASP_HOME`, which must be a new or empty folder) and prints its
-path. There is no other setup.
+It is called `grasp.py` below. Every command prepares the record folder on first use
+(`~/grasp-record`, or a new or empty folder at `$GRASP_HOME`). Skip setup calls.
+
+## First reply
+
+For a clear new goal, ask one useful question in the first reply. Use the learner's
+own problem when possible. If they already gave an attempt, start at the first gap
+in their reasoning. Skip introductions and placement surveys. Ask for missing context
+only if it changes the task.
+
+Before that reply, use tools only for context you need to ask safely and accurately,
+such as a requested source, a saved task or a due review. For a new `check` or `learn`,
+defer session creation, map work and item storage. On their first response, even if
+they ask to stop, start the session before saving any work. If their opening already
+contains the answer to grade, start before grading it.
 
 ## Rules for every command
 
@@ -115,7 +127,8 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
 
 1. **Target.** Work out from the request what they want to be able to do. If a different
    target would change the questions, ask once: "What do you want to be able to do with this?"
-   Then `grasp.py start check "<subject>" --target "<their words>"`. Keep the session id.
+   After the first attempt, run `grasp.py start check "<subject>" --target "<their words>"`.
+   Keep the session id.
 2. **Plan only the opening pair.** Write nothing else yet, so the first question
    arrives fast. The pair is the model's test for judgment: a decision worth thinking about,
    then the same decision with one detail changed. Both items are `judgment`, share one
@@ -139,7 +152,7 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
    which question was missed, and it shows a mistaken belief only when their own words
    stated one. If they choose now, print the card
    (step 9), then run `learn` on the same subject with the same target. Ask only what its
-   step 1 still needs, and skip its step 4: the pair was their first try.
+   step 1 still needs. The pair counts as the first try in step 4.
 7. **Plan the next three items.** The target picks the qualities, and the
    pair shows where to aim.
    - What the target needs comes first. To use it, which is the usual case: an `application`
@@ -169,25 +182,26 @@ did.
 
 "Teach me this." Follow the model's own order.
 
-1. **Target.** Run `grasp.py resume "<subject>"` (omit the subject if unknown). For an
+1. **Target.** For a return or an unclear goal, run `grasp.py resume "<subject>"`
+   (omit the subject if unknown). For an
    unfinished lesson, reuse its target and begin with its next task unless the learner
    changed direction. If several subjects fit, ask which. An older record may have only
    a target. Pick a fresh task for it without assuming what they passed.
-   Ask only for missing details about what they want to do, how well, with what help and
-   for how long. Name the test that would prove it. Start a new session each time with
-   `grasp.py start learn "<subject>" --target "<goal and test in their words>"`.
-2. **Place the subject.** Read what is already saved with `grasp.py map "<subject>" --show`.
-   Write or revise the map from the concept card in the model: start with the question they
-   came for, leave what does not matter blank, and keep every earlier entry that still
-   holds. Save it by piping the full text to `grasp.py map "<subject>"`, adding `--replace`
-   when a map already exists. Show the short view above. When resuming, skip an unchanged
-   introduction unless it helps with the next task.
-3. **Choose the material.** Consider what the learner needs beyond the first explanation.
-   Pick examples and a way to check answers. Go straight to the first question.
-4. **Try first.** Ask a question before you explain anything.
+   Identify the test that fits their goal, standard, allowed aids and time horizon.
+2. **Place the subject.** Start the concept card with the question they came for.
+   Keep the wider map for teaching so it cannot hint at the answer.
+3. **Choose the material.** Pick one example and a way to check it.
+4. **Try first.** Ask before explaining. Treat an attempt they already made as the
+   first try. After that try, or on an explicit stop, run
+   `grasp.py start learn "<subject>" --target "<goal and test in their words>"` once,
+   including when switching from a check. Keep the session id.
 5. **Teach the gap.** When their reasoning is partly right, ask one short question that
    lets them find the first missing step before you grade or explain. If they spot a
    problem and propose a fix, ask for a case where the fix could still fail.
+   At feedback, show the short map where it helps. Skip an unchanged introduction.
+   Read `grasp.py map "<subject>" --show` before saving. Keep earlier entries that
+   still hold and pipe the full map to `grasp.py map "<subject>"`. Use `--replace`
+   for an existing map. Skip map work if they stop before teaching starts.
    If they are stuck, move to the technique that builds the missing quality:
 
    | The gap | Technique |
