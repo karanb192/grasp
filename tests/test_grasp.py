@@ -59,6 +59,34 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_review_follows_the_latest_practice_until_a_checked_case_sets_the_task(self):
+        self.add(item("growth", "articulation", check={"kind": "none"}),
+                 item("growth", "application", check={"kind": "none"}), item("growth", "application"))
+        session = self.run_cli("start", "learn", "compound interest", "--target", "choose a loan").stdout.strip()
+        self.record(session, 1, "got")
+        self.record(session, 2, "got")
+        def due():
+            return json.loads(self.run_cli("due", "--all", "--json").stdout)["due"][0]
+        self.assertEqual(due()["quality"], "application")
+        self.record(session, 3, "got")
+        self.record(session, 1, "got")
+        self.assertEqual(due()["quality"], "application")
+
+    def test_an_unconfirmed_grade_cannot_close_a_lesson(self):
+        self.add(item("growth", "application", check={"kind": "none"}), item("growth", "application"))
+        session = self.session("learn")
+        self.record(session, 1, "got")
+        self.assertIn("use --next", self.run_cli("finish", session, "--complete", ok=False).stderr)
+        self.record(session, 2, "got")
+        self.run_cli("finish", session, "--complete")
+        self.run_cli("dispute", session, "compound-interest-2", "--note", "units unclear")
+        card = self.run_cli("card", session).stdout
+        self.assertNotIn("target met", card)
+        self.assertIn("attempts: 2   confirmed grades: 0", card)
+        self.assertTrue(json.loads(self.run_cli("resume").stdout))
+        self.assertIn("already", self.run_cli("finish", session, "--next", "retry", ok=False).stderr)
+        self.run_cli("validate")
+
     def test_self_correction_counts_once_without_proving_retention(self):
         self.add(item("growth", "application"))
         self.record(self.session(), 1, "got")

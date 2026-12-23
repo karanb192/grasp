@@ -359,7 +359,8 @@ def idea_states(rows=None):
     for row in rows if rows is not None else attempts():
         state = states.setdefault(idea_key(row), {"last": None, "streak": 0, "items": [], "attempts": 0})
         source = sessions[row["session"]]
-        if source["command"] != "review" or "quality" not in state:
+        if "quality" not in state or (source["command"] != "review"
+                                      and (independent(row) or not state.get("established"))):
             state["quality"] = row["quality"]
             state["target"] = source.get("target")
         # Explaining an idea in review cannot stand in for applying it.
@@ -369,6 +370,7 @@ def idea_states(rows=None):
             continue
         # The first encounter starts a review. Uncertain grades cannot move it.
         if independent(row):
+            state["established"] = True
             if row["result"] == "missed":
                 state["streak"] = 0
             elif row.get("delayed"):
@@ -432,13 +434,15 @@ def cmd_start(args):
     print(session)
 
 
-def lesson_status(subject=None):
+def lesson_status(subject=None, *, include_withdrawn=False):
     lessons = {}
+    successes = {r["session"] for r in attempts() if confirmed(r) and r["result"] == "got"}
     for row in log_rows():
         if row["type"] == "session" and row["command"] == "learn":
             lessons[row["session"]] = {"subject": row["subject_name"], "target": row.get("target")}
         elif row["type"] == "finish":
-            lessons[row["session"]]["next"] = row.get("next")
+            if include_withdrawn or row["next"] or row["session"] in successes:
+                lessons[row["session"]]["next"] = row["next"]
     if subject:
         lessons = {sid: data for sid, data in lessons.items() if slug(data["subject"]) == slug(subject)}
     return lessons
@@ -456,15 +460,16 @@ def cmd_resume(args):
 
 def cmd_finish(args):
     ensure_home()
-    lessons = lesson_status()
+    lessons = lesson_status(include_withdrawn=True)
     if args.session not in lessons:
         raise Problem("finish needs a learn session")
     if args.next is not None and not args.next.strip():
         raise Problem("describe the next task")
     if "next" in lessons[args.session]:
         raise Problem("this lesson already has a closing record")
-    if args.complete and not any(r["session"] == args.session and r["result"] == "got" for r in attempts()):
-        raise Problem("the target needs a successful attempt")
+    if args.complete and not any(r["session"] == args.session and confirmed(r)
+                                 and r["result"] == "got" for r in attempts()):
+        raise Problem("use --next until a checked attempt demonstrates the target")
     append_jsonl(home() / "log.jsonl", {"type": "finish", "session": args.session, "next": args.next})
     print("Lesson saved." if args.next else "Target met.")
 
@@ -605,12 +610,15 @@ def card_text(session):
     lines = [f"{title}{' ' * max(2, 58 - len(title) - len(head))}{head}", ""]
     if info.get("target"):
         lines += [f"  target: {info['target']}", ""]
+    if len(graded) < total:
+        lines.append(f"  attempts: {total}   confirmed grades: {len(graded)}")
     if stated:
         lines.append(f"  you were sure of   {sure} of {len(stated)}")
     if len(stated) < len(graded):
-        lines.append(f"  confidence unstated on {len(graded) - len(stated)} confirmed answers")
+        lines.append(f"  confidence unstated on {len(graded) - len(stated)} of {len(graded)} confirmed answers")
     if graded:
-        lines.append(f"  you got            {got} of {len(graded)}")
+        lines.append(f"  confirmed correct: {got} of {len(graded)}" if len(graded) < total
+                     else f"  you got            {got} of {len(graded)}")
     lines.append("")
     width = max(len(row["quality"]) for row in rows)
     for row in rows:

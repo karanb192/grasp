@@ -199,8 +199,8 @@ did.
    idea again on a fresh case. Add items before asking. Keep the first choice and any
    correction before feedback together in one attempt, flagged as prompted.
 6. **Finish.** When the parts must work together for their target, test them together. Stop
-   when they pass the test from step 1 or the time is up. If they demonstrated the whole
-   target with the agreed help, run `grasp.py finish <session> --complete`. Otherwise run
+   when they pass the test from step 1 or the time is up. If a confirmed result shows
+   the whole target with the agreed help, run `grasp.py finish <session> --complete`. Otherwise run
    `grasp.py finish <session> --next "<specific unfinished task and allowed help>"`.
    Name what remains untested. If the lesson changed a relationship, example or prerequisite,
    reread the saved map, keep the parts that still hold and save the revision with `--replace`.
@@ -233,8 +233,9 @@ did.
    stop.
 2. `grasp.py start review`.
 3. For each due idea, match the saved `quality` and `target` when present. Prefer a matching
-   item from `unused_items`. When `needs_check` is true, use
-   a fresh case with an independent check. If none is possible, say why and leave it due.
+   item from `unused_items`. When `needs_check` is true, seek a fresh case with an
+   independent check. If none is possible, continue practice from your own knowledge.
+   Explain that feedback stays provisional and the review remains due. Ask each idea once.
    If there is no suitable unused item, write a new item for
    the same idea in a different setting and add it under the same `idea` name, so the test
    is of the idea and not of the old question. Mix subjects and ideas. Ask recall items with

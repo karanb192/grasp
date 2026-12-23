@@ -25,8 +25,9 @@ compound interest                       check · 3 Dec 2026
 
   target: compare two loan offers
 
+  attempts: 5   confirmed grades: 4
   you were sure of   3 of 4
-  you got            3 of 4
+  confirmed correct: 3 of 4
 
   judgment       got it  picked B, gave the reason
   judgment       missed  picked B again  (you were sure)
@@ -123,6 +124,8 @@ config.json                     the gaps between tests, in days
 ```
 
 The record stays on your machine. The skill never uploads it and never runs `git` in it.
+The script rebuilds scores and review dates from the log. Earlier attempts stay in the
+log even when their provisional grades no longer count toward scores or change intervals.
 It is an ordinary folder, so you can copy it or keep it in a private repository yourself.
 The script only writes into a folder it created: it refuses one that already holds other
 files.
