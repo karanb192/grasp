@@ -369,13 +369,15 @@ def met_dates():
     return met
 
 
-def idea_states(rows=None):
-    """Per idea: last attempt date, streak of passes after a delay, next due date."""
+def review_history(rows):
+    """Replay the goal at each attempt so later goal changes cannot regrade old reviews."""
     states = {}
+    delayed = []
+    off_target = {}
     ladder = gaps()
     read = met_dates()
     sessions = {r["session"]: r for r in log_rows() if r["type"] == "session"}
-    for row in rows if rows is not None else attempts():
+    for row in rows:
         state = states.setdefault(idea_key(row), {"last": None, "streak": 0, "items": [], "attempts": 0})
         source = sessions[row["session"]]
         if "quality" not in state or (source["command"] != "review"
@@ -384,12 +386,18 @@ def idea_states(rows=None):
             state["target"] = source.get("target")
         # Explaining an idea in review cannot stand in for applying it.
         if state["target"] and row["quality"] != state["quality"]:
+            if source["command"] == "review":
+                idea = row["idea"].replace("-", " ")
+                mismatch = f"{idea} tested {row['quality']} instead of {state['quality']}"
+                off_target.setdefault(row["session"], set()).add(mismatch)
             if row["item"] not in state["items"]:
                 state["items"].append(row["item"])
             continue
         # The first encounter starts a review. Uncertain grades cannot move it.
         if independent(row):
             state["established"] = True
+            if row.get("delayed"):
+                delayed.append(row)
             if row["result"] == "missed":
                 state["streak"] = 0
             elif row.get("delayed"):
@@ -411,7 +419,11 @@ def idea_states(rows=None):
         state["seen"] = max(day for day in (state["last"], read.get(key)) if day)
         gap = ladder[min(state["streak"], len(ladder) - 1)]
         state["due"] = (dt.date.fromisoformat(state["seen"]) + dt.timedelta(days=gap)).isoformat()
-    return states
+    return states, delayed, off_target
+
+
+def idea_states(rows=None):
+    return review_history(attempts() if rows is None else rows)[0]
 
 
 def is_delayed(item, rows):
@@ -629,12 +641,14 @@ def cmd_record(args):
     refresh_progress()
 
 
-def brief_card(rows, lesson, due):
+def brief_card(rows, lesson, due, gap):
     lines = [score(rows)]
     unresolved = sum(r["result"] == "unresolved" for r in rows)
     provisional = sum(not confirmed(r) for r in rows) - unresolved
     if unresolved or provisional:
         lines.append(f"outside scores: {provisional} provisional, {unresolved} unresolved")
+    if gap:
+        lines.append(gap)
     if lesson.get("next"):
         lines.append(f"continue: {lesson['next']}")
     elif "next" in lesson:
@@ -645,14 +659,17 @@ def brief_card(rows, lesson, due):
 
 def card_text(session, brief=False):
     info = session_row(session)
-    rows = [row for row in attempts() if row["session"] == session]
+    history = attempts()
+    rows = [row for row in history if row["session"] == session]
     if not rows:
         raise Problem(f"session {session} has no recorded attempts yet")
-    states = idea_states()
+    states, delayed, off_target = review_history(history)
+    missing = off_target.get(session)
+    gap = "outside retention: " + ", ".join(sorted(missing)) if missing else ""
     due = min(states[idea_key(row)]["due"] for row in rows)
     lesson = lesson_status()[session] if info["command"] == "learn" else {}
     if brief:
-        return brief_card(rows, lesson, due)
+        return brief_card(rows, lesson, due, gap)
     total = len(rows)
     graded = [r for r in rows if confirmed(r)]
     stated = [r for r in graded if r["sure"] is not None]
@@ -699,12 +716,14 @@ def card_text(session, brief=False):
         lines.append(f"  right but not sure: {unsure_right}. Worth one more look.")
     tested = {row["quality"] for row in graded}
     untested = [quality for quality in QUALITIES if quality not in tested]
-    if not any(row["delayed"] and independent(row) for row in graded):
+    if gap:
+        lines.append("  " + gap)
+    if not any(row["session"] == session for row in delayed):
         untested.insert(0, "retention")
     if untested:
         lines.append(f"  not confirmed today: {', '.join(untested)}" if len(graded) < total
                      else f"  not tested today: {', '.join(untested)}")
-        if "retention" in untested:
+        if "retention" in untested and not gap:
             lines.append("  retention needs a later unaided try." if any(prompted(r) for r in rows)
                          else "  retention can only be tested after a delay.")
     unchecked = sum(not row.get("checked") for row in rows)
@@ -753,7 +772,8 @@ def due_list(include_all=False):
             "quality": state.get("quality"),
             "last_item": state.get("last_item"),
             "items": candidates,
-            "unused_items": [item_id for item_id in candidates if item_id not in state["items"]],
+            "unused_items": [item_id for item_id in candidates if item_id not in state["items"]
+                             and (not state.get("target") or items[item_id]["quality"] == state["quality"])],
         })
     return out
 
@@ -784,7 +804,7 @@ def cmd_due(args):
 def progress_text():
     rows = attempts()
     lines = ["# Progress", "", f"Rebuilt on {nice_date(today().isoformat())} by grasp.py. Do not edit by hand.", ""]
-    states = idea_states(rows)
+    states, eligible, _ = review_history(rows)
     if not states:
         lines.append("Nothing recorded yet.")
         return "\n".join(lines) + "\n"
@@ -805,12 +825,12 @@ def progress_text():
             if prompted(last):
                 result += " after a prompt"
             lines.append(f"| {quality} | {score(recent)} | {result} on {last['date']} |")
-        delayed = [row for row in mine if row["delayed"] and independent(row)]
+        delayed = [row for row in eligible if row["subject"] == subject]
         if delayed:
             lines.append(f"| retention | {sum(r['result'] == 'got' for r in delayed)} of {len(delayed)} after a delay | "
                          f"{'got it' if delayed[-1]['result'] == 'got' else 'missed'} on {delayed[-1]['date']} |")
         else:
-            lines.append("| retention | not tested: needs a delay | |")
+            lines.append("| retention | not tested: needs a delayed, unaided try at the goal | |")
         lines.append("")
         if waiting:
             lines.append(f"{waiting} saved idea{'s' if waiting != 1 else ''} waiting for a first test.")

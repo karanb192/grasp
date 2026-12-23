@@ -273,7 +273,8 @@ did.
    is of the idea and not of the old question. Mix subjects and ideas. Ask recall items with
    no cue.
 4. Ask, grade, record, then give the answer and how it was checked, as in step 8 of `check`.
-5. Give the short recap.
+5. Give the short recap. If a review tested a different quality, credit the work they
+   did and name the original task that still needs a delayed try.
 
 ## progress
 

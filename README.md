@@ -100,6 +100,8 @@ reading. Use `keep` to practise specific ideas from it later.
   To demonstrate retention, do that again after a delay.
 - **It tests after a delay.** Getting something right five minutes after reading it says
   little. Every idea comes back on a later day, in a new setting when possible.
+  If your goal is to apply a rule, explaining it earns credit for the explanation.
+  The application task stays due. Only a delayed, unaided try at that task tests retention.
 - **It picks the technique from the gap.** Not following how something works and not being
   able to use it need different practice.
 - **Scripts own the numbers.** The agent teaches and grades. Dates, counts and the progress

@@ -59,6 +59,27 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_review_credits_an_explanation_without_claiming_application_retention(self):
+        self.add(item("growth", "application"), item("growth", "articulation"),
+                 item("growth", "application"))
+        lesson = self.run_cli("start", "learn", "compound interest", "--target", "compare offers").stdout.strip()
+        self.record(lesson, 1, "got")
+        self.day = "2026-12-05"
+        due = json.loads(self.run_cli("due", "--json").stdout)["due"][0]
+        self.assertEqual(due["unused_items"], ["compound-interest-3"])
+        review = self.session("review")
+        self.record(review, 2, "got")
+        self.assertIn("not tested today: retention", self.run_cli("card", review).stdout)
+        gap = "outside retention: growth tested articulation instead of application"
+        self.assertIn(gap, self.run_cli("card", review, "--brief").stdout)
+        progress = self.run_cli("progress").stdout
+        self.assertIn("| articulation | without a prompt: 1 of 1 correct", progress)
+        self.assertIn("| retention | not tested", progress)
+        self.day = "2026-12-06"
+        self.record(self.session("review"), 3, "got")
+        self.assertIn("| retention | 1 of 1 after a delay |", self.run_cli("progress").stdout)
+        self.assertIn(gap, self.run_cli("card", review, "--brief").stdout)
+
     def test_a_warm_up_cannot_substitute_for_the_final_task(self):
         self.add(item("growth", "understanding"), item("fees", "application"))
         lesson = self.session("learn")
@@ -363,7 +384,7 @@ class GraspTest(Base):
         session = self.session("learn")
         self.record(session, 1, "missed", "no")
         self.record(session, 1, "got")
-        self.assertIn("| retention | not tested: needs a delay |", self.run_cli("progress").stdout)
+        self.assertIn("| retention | not tested: needs a delayed, unaided try at the goal |", self.run_cli("progress").stdout)
 
     def test_a_question_that_was_prepared_but_never_asked_earns_no_retention(self):
         self.add(item("growth on growth", "understanding"), item("rule of 72", "recall", technique="retrieval"))
@@ -373,7 +394,7 @@ class GraspTest(Base):
         self.assertEqual([row["idea"] for row in due["due"]], ["growth-on-growth"])
         review = self.session("review")
         self.record(review, 2, "got")
-        self.assertIn("| retention | not tested: needs a delay |", self.run_cli("progress").stdout)
+        self.assertIn("| retention | not tested: needs a delayed, unaided try at the goal |", self.run_cli("progress").stdout)
 
     def test_material_the_learner_kept_comes_due_after_the_first_gap(self):
         out = self.add(item("rule of 72", "recall", technique="retrieval"), met=True).stdout
@@ -396,7 +417,7 @@ class GraspTest(Base):
         self.assertIn("next test of this material: 7 Dec 2026", out)
         self.assertEqual(json.loads(self.run_cli("due", "--json").stdout)["due"], [])
         self.record(self.session("review"), 1, "got")
-        self.assertIn("| retention | not tested: needs a delay |", self.run_cli("progress").stdout)
+        self.assertIn("| retention | not tested: needs a delayed, unaided try at the goal |", self.run_cli("progress").stdout)
 
     def test_the_target_is_kept_and_shown_on_the_card(self):
         self.add(item("growth on growth", "understanding"))
