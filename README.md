@@ -87,6 +87,9 @@ reading. Use `keep` to practise specific ideas from it later.
   quoted passage. When no independent check exists, the card says the result is provisional.
 - **Confidence is optional.** The tutor invites it once and keeps going if you leave it
   out. Only answers with stated confidence and a confirmed grade enter confidence statistics.
+- **You can change your mind.** If a follow-up leads you to correct your answer before
+  feedback, the card shows both choices. You get credit for the completed answer. To
+  demonstrate retention, try a fresh case later without a prompt.
 - **It tests after a delay.** Getting something right five minutes after reading it says
   little. Every idea comes back on a later day, in a new setting when possible.
 - **It picks the technique from the gap.** Not following how something works and not being

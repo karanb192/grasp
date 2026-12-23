@@ -105,7 +105,13 @@ no independent check and says so.
 - The script can prove a number. It cannot prove that your rule fits your answer. Read the
   two together before you add an item; if a rule would mark the stored answer wrong, the
   item is broken. Do not grade with it. Tell the learner, fix it, and ask again.
-- When the rule asks for a reason, the right choice with no reason is `missed`. The question
-  should already have asked for it; if they still gave none, ask "why?" once, then grade.
+- If a required reason is missing, ask “What led you there?” once, whichever choice they
+  made. Give no hint. If a reason is still missing, the answer is `missed`.
+- After a follow-up, grade the completed answer before feedback and record **one** attempt.
+  Include `--initial "<first choice>" --final "<completed answer>"` on the same record call.
+  Keep each brief. Pass `--initial-sure yes|no` and `--sure yes|no` only for the stages
+  where confidence was stated. Never carry it forward. A correction earns credit as
+  prompted. It cannot prove unaided retention. A later hint, explanation or comparison
+  between the opening cases cannot change a fixed result.
 - The `--note` on `record` says what they did in at most 60 characters: "picked B, gave the
   reason", "said 36%, not 43%". It appears on the card.

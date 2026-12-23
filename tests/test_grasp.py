@@ -59,6 +59,32 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_self_correction_counts_once_without_proving_retention(self):
+        self.add(item("growth", "application"))
+        self.record(self.session(), 1, "got")
+        self.day = "2026-12-05"
+        session = self.session("review")
+        self.run_cli("record", session, "compound-interest-1", "got", "--initial", "1200",
+                     "--initial-sure", "yes", "--final", "1210", "--sure", "no")
+        card = self.run_cli("card", session).stdout
+        self.assertIn("1200 (sure) -> 1210 (unsure) after a prompt", card)
+        self.assertIn("you got            1 of 1", card)
+        self.assertIn("retention needs a later unaided try", card)
+        self.assertNotIn("sure and wrong", card)
+        self.assertIn("2 attempts", self.run_cli("validate").stdout)
+        self.assertIn("passes_after_delay", self.run_cli("due", "--json").stdout)
+        self.assertIn("| retention | not tested", self.run_cli("progress").stdout)
+
+    def test_follow_up_needs_both_stages_and_never_inherits_confidence(self):
+        self.add(item("growth", "application"))
+        session = self.session("learn")
+        args = ("record", session, "compound-interest-1", "got", "--initial-sure", "yes")
+        for extra in ([], ["--initial", "1200"], ["--final", "1210"]):
+            self.assertIn("both", self.run_cli(*args, *extra, ok=False).stderr)
+        self.run_cli(*args, "--initial", "1200", "--final", "1210")
+        self.assertIn("1210 (unstated)", self.run_cli("card", session).stdout)
+        self.assertIn("1 attempts", self.run_cli("validate").stdout)
+
     def test_continue_a_lesson_and_review_its_practice_separately(self):
         self.add(item("growth", "application"), item("growth", "articulation"))
         start = ("start", "learn", "compound interest", "--target", "compare offers")

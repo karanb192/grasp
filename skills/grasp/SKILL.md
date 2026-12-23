@@ -117,7 +117,9 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
    then the same decision with one detail changed. Both items are `judgment`, share one
    `idea`, and use `contrasting-cases`. [references/items.md](references/items.md) says what
    makes a good pair.
-3. **Ask the pair, and reveal nothing.** Ask the first. Decide its result from its
+3. **Ask the pair, and reveal nothing.** Ask the first. If the required reason is missing,
+   ask “What led you there?” once without a hint. Keep both stages of the answer as
+   described in the item guide. Decide its result from its
    rule and keep the result to yourself: say nothing about it and do not record it yet. Ask
    the second the same way. Both results are now fixed. What happens next changes neither.
 4. **Let them find the deciding detail.** Before any answer is revealed, ask one question:
@@ -194,7 +196,8 @@ did.
    | Knew it before, lost it | Retrieval: answer from memory before looking |
 
    If they cannot start, give a hint or a worked example. After any explanation, test the same
-   idea again on a fresh case. Add items before asking and record every attempt.
+   idea again on a fresh case. Add items before asking. Keep the first choice and any
+   correction before feedback together in one attempt, flagged as prompted.
 6. **Finish.** When the parts must work together for their target, test them together. Stop
    when they pass the test from step 1 or the time is up. If they demonstrated the whole
    target with the agreed help, run `grasp.py finish <session> --complete`. Otherwise run

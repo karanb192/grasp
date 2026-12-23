@@ -40,6 +40,7 @@ TECHNIQUES = [
     "teach-back",
 ]
 CHECK_KINDS = ["computed", "source", "observable", "none"]
+CONFIDENCE = {"yes": True, "no": False, "unstated": None}
 COMMANDS = ["check", "learn", "keep", "review"]
 DEFAULT_GAPS = [2, 7, 21, 60]
 REQUIRED = ["idea", "quality", "technique", "question", "answer", "rule", "source", "check"]
@@ -197,6 +198,10 @@ def attempts():
 
 def confirmed(row):
     return row.get("checked") and row["result"] != "unresolved"
+
+
+def independent(row):
+    return confirmed(row) and "initial" not in row
 
 
 def subject_names():
@@ -363,7 +368,7 @@ def idea_states(rows=None):
                 state["items"].append(row["item"])
             continue
         # The first encounter starts a review. Uncertain grades cannot move it.
-        if confirmed(row):
+        if independent(row):
             if row["result"] == "missed":
                 state["streak"] = 0
             elif row.get("delayed"):
@@ -371,7 +376,7 @@ def idea_states(rows=None):
             state["last"] = row["date"]
         elif state["last"] is None and idea_key(row) not in read:
             state["last"] = row["date"]
-        state["needs_check"] = not confirmed(row)
+        state["needs_check"] = not independent(row)
         state["attempts"] += 1
         if row["item"] not in state["items"]:
             state["items"].append(row["item"])
@@ -565,11 +570,16 @@ def cmd_record(args):
         "idea": item["idea"],
         "quality": item["quality"],
         "result": args.result,
-        "sure": {"yes": True, "no": False, "unstated": None}[args.sure],
+        "sure": CONFIDENCE[args.sure],
         "delayed": is_delayed(item, rows),
         # An observable check only counts once the learner has actually looked.
         "checked": kind in ("computed", "source") or (kind == "observable" and args.observed),
     }
+    if args.initial is not None or args.final is not None or args.initial_sure is not None:
+        if not (args.initial or "").strip() or not (args.final or "").strip():
+            raise Problem("a prompted answer needs both --initial and --final")
+        row.update(initial=args.initial, initial_sure=CONFIDENCE[args.initial_sure or "unstated"],
+                   final=args.final)
     if args.note:
         row["note"] = args.note
     append_jsonl(home() / "log.jsonl", row)
@@ -615,6 +625,10 @@ def card_text(session):
         elif row["sure"] is False and row["result"] == "got":
             flag = "  (you were not sure)"
         lines.append(f"  {row['quality']:<{width}}  {mark:<6}  {row.get('note', '')}{flag}".rstrip())
+        if "initial" in row:
+            labels = {True: "sure", False: "unsure", None: "unstated"}
+            lines.append(f"    before feedback: {row['initial']} ({labels[row['initial_sure']]})"
+                         f" -> {row['final']} ({labels[row['sure']]}) after a prompt")
     lines += ["", "  one question per row: a first reading, not a verdict.", ""]
     if sure_wrong:
         lines.append(f"  sure and wrong: {sure_wrong}. These are the ones to revisit first.")
@@ -622,13 +636,14 @@ def card_text(session):
         lines.append(f"  right but not sure: {unsure_right}. Worth one more look.")
     tested = {row["quality"] for row in graded}
     untested = [quality for quality in QUALITIES if quality not in tested]
-    if not any(row["delayed"] for row in graded):
+    if not any(row["delayed"] and independent(row) for row in graded):
         untested.insert(0, "retention")
     if untested:
         lines.append(f"  not confirmed today: {', '.join(untested)}" if len(graded) < total
                      else f"  not tested today: {', '.join(untested)}")
         if "retention" in untested:
-            lines.append("  retention can only be tested after a delay.")
+            lines.append("  retention needs a later unaided try." if any("initial" in r for r in rows)
+                         else "  retention can only be tested after a delay.")
     unchecked = sum(not row.get("checked") for row in rows)
     if unchecked:
         lines.append(f"  {unchecked} of {total} answer keys had no independent check.")
@@ -721,7 +736,7 @@ def progress_text():
             recent = tagged[-5:]
             lines.append(f"| {quality} | {sum(r['result'] == 'got' for r in recent)} of {len(recent)} | "
                          f"{'got it' if tagged[-1]['result'] == 'got' else 'missed'} on {tagged[-1]['date']} |")
-        delayed = [row for row in mine if row["delayed"]]
+        delayed = [row for row in mine if row["delayed"] and independent(row)]
         if delayed:
             lines.append(f"| retention | {sum(r['result'] == 'got' for r in delayed)} of {len(delayed)} after a delay | "
                          f"{'got it' if delayed[-1]['result'] == 'got' else 'missed'} on {delayed[-1]['date']} |")
@@ -730,6 +745,9 @@ def progress_text():
         lines.append("")
         if waiting:
             lines.append(f"{waiting} saved idea{'s' if waiting != 1 else ''} waiting for a first test.")
+        prompted = sum("initial" in row for row in mine)
+        if prompted:
+            lines.append(f"Confirmed answers after a prompt: {prompted}. Retention counts unaided attempts only.")
         for flag, label in ((True, "sure"), (False, "not sure")):
             stated = [row for row in mine if row["sure"] is flag]
             if stated:
@@ -801,6 +819,11 @@ def cmd_validate(args):
                 found.append(f"log line {number}: invalid result")
             if "sure" not in row or (row["sure"] is not None and not isinstance(row["sure"], bool)):
                 found.append(f"log line {number}: invalid confidence")
+            if {"initial", "initial_sure", "final"}.intersection(row):
+                if (not all(isinstance(row.get(k), str) and row[k].strip() for k in ("initial", "final"))
+                        or "initial_sure" not in row
+                        or (row["initial_sure"] is not None and not isinstance(row["initial_sure"], bool))):
+                    found.append(f"log line {number}: incomplete prompted answer")
             recorded.add((row.get("session"), row.get("item")))
         elif row.get("type") == "dispute":
             if (row.get("session"), row.get("item")) not in recorded or not row.get("note"):
@@ -846,7 +869,10 @@ def main(argv=None):
     record.add_argument("session")
     record.add_argument("item")
     record.add_argument("result", choices=["got", "missed", "unresolved"])
-    record.add_argument("--sure", choices=["yes", "no", "unstated"], default="unstated")
+    record.add_argument("--sure", choices=CONFIDENCE, default="unstated", help="confidence in the graded answer")
+    record.add_argument("--initial", help="first choice before a follow-up")
+    record.add_argument("--initial-sure", choices=CONFIDENCE, help="confidence in the first choice")
+    record.add_argument("--final", help="completed answer after the prompt, before feedback")
     record.add_argument("--note")
     record.add_argument("--observed", action="store_true", help="the learner carried out the item's observable check")
     record.set_defaults(run=cmd_record)
