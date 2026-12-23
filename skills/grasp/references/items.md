@@ -18,7 +18,7 @@ it stores.
 | `question` | The exact words you will ask. It asks for everything the rule needs: when the rule wants a reason, the question asks for one. |
 | `answer` | The answer you will give after they respond. |
 | `rule` | What a response must contain to count as `got`. Written so a different grader would reach the same result. |
-| `source` | Where the answer comes from: a link, a book and page, or "worked out by the script". |
+| `source` | Describe what informed the answer, such as "tutor knowledge", "worked out by the script", or a passage and the reasoning you added. |
 | `check` | The independent check on the answer key. See the next table. |
 
 ## The independent check
@@ -33,7 +33,10 @@ the key is checked by something other than you, whenever that is possible.
 | `observable` | The learner can see the answer for themselves | `how`: what to do and what they will see. It counts as checked only when they do it, recorded with `--observed`. |
 | `none` | Nothing independent exists, as with a judgment call or an explanation | No other field. The card will say the result is provisional. |
 
-Prefer the first three. Use `none` honestly instead of dressing up a guess as a source.
+The `source` field can name several influences. The `check` field records what independently
+supports the answer. For example, a guide can explain a rule while you invent a case about
+an exception. If the guide never addresses the exception, look for a check that does.
+Use `{"kind":"none"}` when only your reasoning supports the answer.
 
 ## One shape per quality
 

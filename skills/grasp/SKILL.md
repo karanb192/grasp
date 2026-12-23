@@ -34,12 +34,13 @@ path. There is no other setup.
    sure with your answer." If they leave it out, ask once before you say anything about the answer.
    Record it. A confident mistake and a lucky guess must both stay visible.
 3. **Store the question before you ask it.** Every graded question is an item added with
-   `grasp.py add`, so its answer key was checked before the learner saw it. Write items as
+   `grasp.py add`, with its answer key and the basis for that answer. Write items as
    [references/items.md](references/items.md) says. Each item must make sense alone, because
    a review may ask it weeks later with nothing around it.
-4. **Do not set the exam and mark it alone.** Give each item an independent check whenever one
-   exists: a sum the script works out, a quoted source, or something the learner can observe.
-   When none exists, say the result is provisional.
+4. **Check the answer key.** You can write fresh cases from your own knowledge. Use a
+   calculation, a direct observation or a passage that supports the answer whenever possible.
+   If the answer rests on your reasoning alone, mark it provisional. When challenged, examine
+   the learner's counterexample or look up the disputed point before defending a grade.
 5. **Grade against the item's rule, nothing else.** A vague or partly right answer is
    `missed`. Never credit an insight the learner did not state. If the rule would mark the
    item's own stored answer wrong, the item is broken: do not grade with it.
