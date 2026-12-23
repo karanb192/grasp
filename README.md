@@ -26,8 +26,8 @@ compound interest                       check · 3 Dec 2026
   target: compare two loan offers
 
   attempts: 5   confirmed grades: 4
+  without a prompt: 3 of 4 correct
   you were sure of   3 of 4
-  confirmed correct: 3 of 4
 
   judgment       got it  picked B, gave the reason
   judgment       missed  picked B again  (you were sure)
@@ -89,8 +89,9 @@ reading. Use `keep` to practise specific ideas from it later.
 - **Confidence is optional.** The tutor invites it once and keeps going if you leave it
   out. Only answers with stated confidence and a confirmed grade enter confidence statistics.
 - **You can change your mind.** If a follow-up leads you to correct your answer before
-  feedback, the card shows both choices. You get credit for the completed answer. To
-  demonstrate retention, try a fresh case later without a prompt.
+  feedback, the card shows both choices. Scores separate answers you gave on your own
+  from those you reached with help. To finish a lesson, try a fresh case without a hint.
+  To demonstrate retention, do that again after a delay.
 - **It tests after a delay.** Getting something right five minutes after reading it says
   little. Every idea comes back on a later day, in a new setting when possible.
 - **It picks the technique from the gap.** Not following how something works and not being

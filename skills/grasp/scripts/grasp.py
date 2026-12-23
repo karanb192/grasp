@@ -200,8 +200,24 @@ def confirmed(row):
     return row.get("checked") and row["result"] != "unresolved"
 
 
+def prompted(row):
+    return "initial" in row or row.get("prompted", False)
+
+
 def independent(row):
-    return confirmed(row) and "initial" not in row
+    return confirmed(row) and not prompted(row)
+
+
+def score(rows):
+    parts = []
+    for helped, label in ((False, "without a prompt"), (True, "after a prompt")):
+        group = [r for r in rows if confirmed(r) and prompted(r) == helped]
+        if group:
+            right = sum(r["result"] == "got" for r in group)
+            parts.append(f"{label}: {right} of {len(group)} correct")
+        elif not helped:
+            parts.append("without a prompt: no confirmed attempts")
+    return " · ".join(parts)
 
 
 def subject_names():
@@ -436,7 +452,7 @@ def cmd_start(args):
 
 def lesson_status(subject=None, *, include_withdrawn=False):
     lessons = {}
-    successes = {r["session"] for r in attempts() if confirmed(r) and r["result"] == "got"}
+    successes = {r["session"] for r in attempts() if independent(r) and r["result"] == "got"}
     for row in log_rows():
         if row["type"] == "session" and row["command"] == "learn":
             lessons[row["session"]] = {"subject": row["subject_name"], "target": row.get("target")}
@@ -467,9 +483,9 @@ def cmd_finish(args):
         raise Problem("describe the next task")
     if "next" in lessons[args.session]:
         raise Problem("this lesson already has a closing record")
-    if args.complete and not any(r["session"] == args.session and confirmed(r)
+    if args.complete and not any(r["session"] == args.session and independent(r)
                                  and r["result"] == "got" for r in attempts()):
-        raise Problem("use --next until a checked attempt demonstrates the target")
+        raise Problem("use --next until a checked answer demonstrates the target without a prompt")
     append_jsonl(home() / "log.jsonl", {"type": "finish", "session": args.session, "next": args.next})
     print("Lesson saved." if args.next else "Target met.")
 
@@ -580,6 +596,8 @@ def cmd_record(args):
         # An observable check only counts once the learner has actually looked.
         "checked": kind in ("computed", "source") or (kind == "observable" and args.observed),
     }
+    if args.prompted:
+        row["prompted"] = True
     if args.initial is not None or args.final is not None or args.initial_sure is not None:
         if not (args.initial or "").strip() or not (args.final or "").strip():
             raise Problem("a prompted answer needs both --initial and --final")
@@ -600,7 +618,6 @@ def card_text(session):
         raise Problem(f"session {session} has no recorded attempts yet")
     total = len(rows)
     graded = [r for r in rows if confirmed(r)]
-    got = sum(row["result"] == "got" for row in graded)
     stated = [r for r in graded if r["sure"] is not None]
     sure = sum(row["sure"] for row in stated)
     sure_wrong = sum(row["sure"] and row["result"] == "missed" for row in stated)
@@ -612,13 +629,12 @@ def card_text(session):
         lines += [f"  target: {info['target']}", ""]
     if len(graded) < total:
         lines.append(f"  attempts: {total}   confirmed grades: {len(graded)}")
+    if graded:
+        lines.append("  " + score(graded))
     if stated:
         lines.append(f"  you were sure of   {sure} of {len(stated)}")
     if len(stated) < len(graded):
         lines.append(f"  confidence unstated on {len(graded) - len(stated)} of {len(graded)} confirmed answers")
-    if graded:
-        lines.append(f"  confirmed correct: {got} of {len(graded)}" if len(graded) < total
-                     else f"  you got            {got} of {len(graded)}")
     lines.append("")
     width = max(len(row["quality"]) for row in rows)
     for row in rows:
@@ -632,6 +648,8 @@ def card_text(session):
             flag = "  (you were sure)"
         elif row["sure"] is False and row["result"] == "got":
             flag = "  (you were not sure)"
+        if prompted(row):
+            mark += " after a prompt"
         lines.append(f"  {row['quality']:<{width}}  {mark:<6}  {row.get('note', '')}{flag}".rstrip())
         if "initial" in row:
             labels = {True: "sure", False: "unsure", None: "unstated"}
@@ -650,7 +668,7 @@ def card_text(session):
         lines.append(f"  not confirmed today: {', '.join(untested)}" if len(graded) < total
                      else f"  not tested today: {', '.join(untested)}")
         if "retention" in untested:
-            lines.append("  retention needs a later unaided try." if any("initial" in r for r in rows)
+            lines.append("  retention needs a later unaided try." if any(prompted(r) for r in rows)
                          else "  retention can only be tested after a delay.")
     unchecked = sum(not row.get("checked") for row in rows)
     if unchecked:
@@ -742,8 +760,11 @@ def progress_text():
                 lines.append(f"| {quality} | not tested | |")
                 continue
             recent = tagged[-5:]
-            lines.append(f"| {quality} | {sum(r['result'] == 'got' for r in recent)} of {len(recent)} | "
-                         f"{'got it' if tagged[-1]['result'] == 'got' else 'missed'} on {tagged[-1]['date']} |")
+            last = recent[-1]
+            result = "got it" if last["result"] == "got" else "missed"
+            if prompted(last):
+                result += " after a prompt"
+            lines.append(f"| {quality} | {score(recent)} | {result} on {last['date']} |")
         delayed = [row for row in mine if row["delayed"] and independent(row)]
         if delayed:
             lines.append(f"| retention | {sum(r['result'] == 'got' for r in delayed)} of {len(delayed)} after a delay | "
@@ -753,14 +774,12 @@ def progress_text():
         lines.append("")
         if waiting:
             lines.append(f"{waiting} saved idea{'s' if waiting != 1 else ''} waiting for a first test.")
-        prompted = sum("initial" in row for row in mine)
-        if prompted:
-            lines.append(f"Confirmed answers after a prompt: {prompted}. Retention counts unaided attempts only.")
+        if any(prompted(r) for r in mine):
+            lines.append("Retention counts unaided attempts only.")
         for flag, label in ((True, "sure"), (False, "not sure")):
             stated = [row for row in mine if row["sure"] is flag]
             if stated:
-                right = sum(r["result"] == "got" for r in stated)
-                lines.append(f"When you were {label}: right {right} of {len(stated)}.")
+                lines.append(f"When you were {label}, {score(stated)}.")
         unstated = sum(r["sure"] is None for r in mine)
         if unstated:
             lines.append(f"Confidence unstated: {unstated}.")
@@ -827,6 +846,8 @@ def cmd_validate(args):
                 found.append(f"log line {number}: invalid result")
             if "sure" not in row or (row["sure"] is not None and not isinstance(row["sure"], bool)):
                 found.append(f"log line {number}: invalid confidence")
+            if "prompted" in row and not isinstance(row["prompted"], bool):
+                found.append(f"log line {number}: invalid prompt flag")
             if {"initial", "initial_sure", "final"}.intersection(row):
                 if (not all(isinstance(row.get(k), str) and row[k].strip() for k in ("initial", "final"))
                         or "initial_sure" not in row
@@ -879,6 +900,7 @@ def main(argv=None):
     record.add_argument("result", choices=["got", "missed", "unresolved"])
     record.add_argument("--sure", choices=CONFIDENCE, default="unstated", help="confidence in the graded answer")
     record.add_argument("--initial", help="first choice before a follow-up")
+    record.add_argument("--prompted", action="store_true", help="a hint came before the first answer")
     record.add_argument("--initial-sure", choices=CONFIDENCE, help="confidence in the first choice")
     record.add_argument("--final", help="completed answer after the prompt, before feedback")
     record.add_argument("--note")

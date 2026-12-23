@@ -96,12 +96,38 @@ class GraspTest(Base):
                      "--initial-sure", "yes", "--final", "1210", "--sure", "no")
         card = self.run_cli("card", session).stdout
         self.assertIn("1200 (sure) -> 1210 (unsure) after a prompt", card)
-        self.assertIn("you got            1 of 1", card)
+        self.assertIn("after a prompt: 1 of 1 correct", card)
         self.assertIn("retention needs a later unaided try", card)
         self.assertNotIn("sure and wrong", card)
         self.assertIn("2 attempts", self.run_cli("validate").stdout)
         self.assertIn("passes_after_delay", self.run_cli("due", "--json").stdout)
         self.assertIn("| retention | not tested", self.run_cli("progress").stdout)
+
+    def test_hint_before_any_answer_cannot_close_a_goal_or_count_for_retention(self):
+        self.add(item("growth", "application"))
+        self.record(self.session(), 1, "got")
+        self.day = "2026-12-05"
+        session = self.session("learn")
+        self.record(session, 1, "got", "yes", "--prompted")
+        self.assertIn("use --next", self.run_cli("finish", session, "--complete", ok=False).stderr)
+        self.assertIn("without a prompt: no confirmed attempts", self.run_cli("card", session).stdout)
+        self.assertTrue(json.loads(self.run_cli("due", "--json").stdout)["due"][0]["needs_check"])
+        self.assertIn("| retention | not tested", self.run_cli("progress").stdout)
+        self.run_cli("validate")
+
+    def test_separate_prompted_and_unaided_scores_across_views(self):
+        self.add(item("growth", "application"))
+        session = self.session("learn")
+        self.record(session, 1, "missed")
+        self.record(session, 1, "got", "yes", "--initial", "1200", "--final", "1210")
+        expected = "without a prompt: 0 of 1 correct · after a prompt: 1 of 1 correct"
+        self.assertIn(expected, self.run_cli("card", session).stdout)
+        progress = self.run_cli("progress").stdout
+        self.assertIn(f"| application | {expected} | got it after a prompt", progress)
+        self.assertIn("When you were sure, " + expected, progress)
+        self.assertIn("use --next", self.run_cli("finish", session, "--complete", ok=False).stderr)
+        self.run_cli("dispute", session, "compound-interest-1", "--note", "unclear")
+        self.assertNotIn("after a prompt:", self.run_cli("progress").stdout)
 
     def test_follow_up_needs_both_stages_and_never_inherits_confidence(self):
         self.add(item("growth", "application"))
@@ -156,16 +182,16 @@ class GraspTest(Base):
         self.record(session, 1, "missed", "unstated")
         card = self.run_cli("card", session).stdout
         self.assertIn("confidence unstated on 2", card)
-        self.assertIn("you got            1 of 2", card)
+        self.assertIn("without a prompt: 1 of 2 correct", card)
         self.assertNotIn("sure", card)
         self.record(session, 1, "missed", "yes")
         self.record(session, 1, "got", "no")
         card = self.run_cli("card", session).stdout
         self.assertIn("you were sure of   1 of 2", card)
-        self.assertIn("you got            2 of 4", card)
+        self.assertIn("without a prompt: 2 of 4 correct", card)
         progress = self.run_cli("progress").stdout
-        self.assertIn("When you were sure: right 0 of 1.", progress)
-        self.assertIn("When you were not sure: right 1 of 1.", progress)
+        self.assertIn("When you were sure, without a prompt: 0 of 1 correct.", progress)
+        self.assertIn("When you were not sure, without a prompt: 1 of 1 correct.", progress)
         self.run_cli("validate")
 
     def test_doubtful_grades_leave_an_existing_review_alone(self):
@@ -182,7 +208,7 @@ class GraspTest(Base):
         card = self.run_cli("card", session).stdout
         self.assertIn("unresolved", card)
         self.assertNotIn("sure and wrong", card)
-        self.assertIn("When you were sure: right 2 of 2.", self.run_cli("progress").stdout)
+        self.assertIn("When you were sure, without a prompt: 2 of 2 correct.", self.run_cli("progress").stdout)
         self.run_cli("validate")
 
     def test_dispute_retracts_a_grade_without_adding_an_attempt(self):
@@ -205,7 +231,7 @@ class GraspTest(Base):
         self.record(session, 3, "got", "no")
         card = self.run_cli("card", session).stdout
         self.assertIn("you were sure of   2 of 3", card)
-        self.assertIn("you got            2 of 3", card)
+        self.assertIn("without a prompt: 2 of 3 correct", card)
         self.assertIn("sure and wrong: 1", card)
         self.assertIn("right but not sure: 1", card)
         self.assertIn("not tested today: retention", card)
@@ -245,14 +271,14 @@ class GraspTest(Base):
         self.record(check, 1, "got", "yes", "--note", "picked B, gave the reason")
         self.record(check, 2, "missed", "yes", "--note", "picked B again")
         card = self.run_cli("card", check).stdout
-        self.assertIn("you got            1 of 2", card)
+        self.assertIn("without a prompt: 1 of 2 correct", card)
         self.assertIn("sure and wrong: 1", card)
         self.assertIn("application", card.split("not tested today:")[1])
         learn = self.session("learn")
         self.record(learn, 3, "got", "no")
         progress = self.run_cli("progress").stdout
-        self.assertIn("| judgment | 1 of 2 | missed on 2026-12-03 |", progress)
-        self.assertIn("| application | 1 of 1 | got it on 2026-12-03 |", progress)
+        self.assertIn("| judgment | without a prompt: 1 of 2 correct | missed on 2026-12-03 |", progress)
+        self.assertIn("| application | without a prompt: 1 of 1 correct | got it on 2026-12-03 |", progress)
 
     def test_a_pass_after_a_delay_widens_the_gap_and_a_miss_resets_it(self):
         self.add(item("growth on growth", "understanding"), item("growth on growth", "application"))
@@ -270,7 +296,7 @@ class GraspTest(Base):
         self.assertIn("2026-12-14", self.record(third, 1, "missed").stdout)
         progress = self.run_cli("progress").stdout
         self.assertIn("| retention | 1 of 2 after a delay |", progress)
-        self.assertIn("When you were sure: right 2 of 3.", progress)
+        self.assertIn("When you were sure, without a prompt: 2 of 3 correct.", progress)
 
     def test_a_miss_on_the_same_day_as_a_delayed_pass_takes_the_longer_gap_back(self):
         self.add(item("growth on growth", "understanding"))

@@ -111,7 +111,9 @@ no independent check and says so.
   Include `--initial "<first choice>" --final "<completed answer>"` on the same record call.
   Keep each brief. Pass `--initial-sure yes|no` and `--sure yes|no` only for the stages
   where confidence was stated. Never carry it forward. A correction earns credit as
-  prompted. It cannot prove unaided retention. A later hint, explanation or comparison
-  between the opening cases cannot change a fixed result.
+  prompted. If a hint precedes their first answer, use `--prompted` without inventing a
+  first choice. Neither case proves independent performance. A tool allowed by the goal
+  (such as notes) is not a tutor prompt. Once you give feedback or show the solution,
+  keep the original grade. Acknowledge their correction and test it on a fresh case.
 - The `--note` on `record` says what they did in at most 60 characters: "picked B, gave the
   reason", "said 36%, not 43%". It appears on the card.
