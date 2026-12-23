@@ -59,6 +59,34 @@ class Base(unittest.TestCase):
 
 
 class GraspTest(Base):
+    def test_brief_card_keeps_evidence_and_resume_separate(self):
+        self.add(item("growth", "application"), item("rates", "judgment", check={"kind": "none"}))
+        session = self.session("learn")
+        self.record(session, 1, "got", "yes", "--initial", "1200", "--final", "1210")
+        self.record(session, 2, "missed")
+        self.record(session, 1, "unresolved", "no", "--note", "unclear")
+        self.run_cli("finish", session, "--next", "compare two new offers")
+        self.session("review")
+        short = self.run_cli("card", session, "--brief").stdout
+        self.assertEqual(short.splitlines(), [
+            "without a prompt: no confirmed attempts · after a prompt: 1 of 1 correct",
+            "outside scores: 1 provisional, 1 unresolved",
+            "continue: compare two new offers",
+            "review: 5 Dec 2026",
+        ])
+        self.assertEqual(self.run_cli("card", "--brief").stdout, short)
+        self.assertIn("1200 (unstated) -> 1210 (sure)", self.run_cli("card").stdout)
+
+    def test_brief_card_with_no_score_does_not_claim_a_miss(self):
+        self.assertIn("no recorded attempts", self.run_cli("card", "--brief", ok=False).stderr)
+        self.add(item("growth", "application", check={"kind": "none"}))
+        self.record(self.session(), 1, "missed")
+        self.assertEqual(self.run_cli("card", "--brief").stdout.splitlines(), [
+            "without a prompt: no confirmed attempts",
+            "outside scores: 1 provisional, 0 unresolved",
+            "review: 5 Dec 2026",
+        ])
+
     def test_saved_question_hides_the_key_until_reveal(self):
         first = item("growth", "application")
         self.add(first, item("fees", "judgment", question="Second question"), met=True)

@@ -19,7 +19,10 @@ goal the tutor starts with a decision. It saves the session after your first try
    number, so you are not taking the agent's word.
 4. **Your own case.** The next question is set in what you said you want to do. If you were
    sure and wrong in step 1, it first offers to work on that now.
-5. **The card**, built by a script from what was recorded:
+5. **A short recap.** You see what you did on your own, what took help and one thing
+   to try next. Ask for the full card to inspect each answer.
+
+For example, the full card for a sample session looks like this.
 
 ```
 compound interest                       check · 3 Dec 2026
@@ -60,7 +63,8 @@ person learning.
 | `show my map` | Expand the short map from a lesson without starting a quiz |
 | `keep <link, file or note>` | You just read or watched something and want it to stick |
 | `review` | You want whatever is due today |
-| `progress` | You want to see your record |
+| `show my full card` | Inspect the latest session with recorded answers |
+| `progress` | Get a short update, or ask for the full record across sessions |
 
 Ordinary sentences work too: "quiz me on what I saved" is a review.
 

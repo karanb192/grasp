@@ -72,11 +72,22 @@ contains the answer to grade, start before grading it.
    saw: only then add `--observed`. If they skip it, the grade stays provisional. If the
    observation contradicts the key, pause grading and resolve it or save it as unresolved.
 8. **The script owns the numbers.** Never state a score, a count or a date you did not get
-   from `grasp.py`. Never edit `log.jsonl` or `PROGRESS.md`. Print the script's card as it is.
+   from `grasp.py`. Never edit `log.jsonl` or `PROGRESS.md`.
 9. **Keep it light.** Plain words, everyday examples, short messages, about ten minutes.
    When they stop, save and grade only the questions they answered, even in a partial
    pair. Never expose an unanswered key. Finish an open lesson as in step 6 of `learn`, then
-   show the card if there were attempts.
+   give the short recap below if there were attempts.
+
+## Short recap
+
+Run `grasp.py card <session> --brief`. In a few lines, say what they did on their own,
+what took a prompt and one next task. Use a concrete example where possible. Use the
+script's figures exactly if quoting them. Keep provisional or disputed results separate.
+When the only successes took help, say they still need a fresh try without a hint.
+Give the review date if useful. Do not append the full card or repeat the recap.
+
+On request, show the full output of `grasp.py card <session>` unchanged. Omit the id
+for the latest attempt in a new chat. If there are no attempts, say so.
 
 ## Which command is it?
 
@@ -88,6 +99,7 @@ People use ordinary words. Route by what they want:
 | To be taught, or to understand something: "teach me X", "help me understand this" | `learn` |
 | To pick up an unfinished lesson: "continue my lesson" | `learn` with the saved goal |
 | To see a saved subject map: "show my map" | Show the map as described below |
+| To see the detailed session results: "show my full card" | Full card, no new session |
 | To hold on to something they read, watched or were told: a link, a file, a note | `keep` |
 | Whatever is due, with no topic named: "review", "quiz me on what I saved" | `review` |
 | To see their record: "how am I doing" | `progress` |
@@ -150,7 +162,7 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
 6. **A confirmed sure and wrong answer in the pair comes first.** Offer once: work on it now, or carry
    on with the check. Say what they answered, never why they answered it: one miss shows
    which question was missed, and it shows a mistaken belief only when their own words
-   stated one. If they choose now, print the card
+   stated one. If they choose now, give the short recap
    (step 9), then run `learn` on the same subject with the same target. Ask only what its
    step 1 still needs. The pair counts as the first try in step 4.
 7. **Plan the next three items.** The target picks the qualities, and the
@@ -168,12 +180,11 @@ teach reliably. When the task depends on the exact text, ask for the relevant pa
      for a beginner).
 8. **Ask them one at a time.** After each answer: grade by the rule, record the attempt, then
    give the answer and how it was checked in one or two lines.
-9. **Show the card.** Run `grasp.py card <session>` and print its output unchanged in a code
-   block.
+9. **Give the short recap.** Use step 10 for its next task.
 10. **One next step.** Pick from confirmed grades: a sure and wrong answer first, then a miss, then a
     right but unsure answer. Offer it as `learn <that idea>`. For a doubtful key, offer a fresh
-    checkable case. If all grades were confirmed and nothing was missed, say so
-    plainly and point at the delayed test, which is the part that has not been tested.
+    checkable case. If only prompted successes remain to test, offer an unaided try.
+    If all answers were correct, confirmed and independent, point at the delayed test.
 
 Every `record` in a check carries a `--note` of at most 60 characters that says what they
 did.
@@ -223,7 +234,7 @@ did.
    `grasp.py finish <session> --next "<specific unfinished task and allowed help>"`.
    Name what remains untested. If the lesson changed a relationship, example or prerequisite,
    reread the saved map, keep the parts that still hold and save the revision with `--replace`.
-   Show `grasp.py card <session>` unchanged. If they stopped
+   Give the short recap with the saved next task. If they stopped
    before any attempt, just tell them the next task. Continuing a lesson and reviewing
    earlier practice are separate choices.
 
@@ -262,12 +273,13 @@ did.
    is of the idea and not of the old question. Mix subjects and ideas. Ask recall items with
    no cue.
 4. Ask, grade, record, then give the answer and how it was checked, as in step 8 of `check`.
-5. Show the card.
+5. Give the short recap.
 
 ## progress
 
-Run `grasp.py progress` and show its output. Add one line: the weakest row, and the command
-that would work on it. Change nothing.
+Run `grasp.py progress`. Summarise the relevant subject in a few lines. Separate what they
+can do alone from prompted work and delayed results. Suggest one next task. Show the
+full record only when requested. Change nothing.
 
 ## The record stays on this machine
 

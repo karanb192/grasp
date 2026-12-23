@@ -619,11 +619,30 @@ def cmd_record(args):
     refresh_progress()
 
 
-def card_text(session):
+def brief_card(rows, lesson, due):
+    lines = [score(rows)]
+    unresolved = sum(r["result"] == "unresolved" for r in rows)
+    provisional = sum(not confirmed(r) for r in rows) - unresolved
+    if unresolved or provisional:
+        lines.append(f"outside scores: {provisional} provisional, {unresolved} unresolved")
+    if lesson.get("next"):
+        lines.append(f"continue: {lesson['next']}")
+    elif "next" in lesson:
+        lines.append("target met in this lesson")
+    lines.append(f"review: {nice_date(due)}")
+    return "\n".join(lines)
+
+
+def card_text(session, brief=False):
     info = session_row(session)
     rows = [row for row in attempts() if row["session"] == session]
     if not rows:
         raise Problem(f"session {session} has no recorded attempts yet")
+    states = idea_states()
+    due = min(states[idea_key(row)]["due"] for row in rows)
+    lesson = lesson_status()[session] if info["command"] == "learn" else {}
+    if brief:
+        return brief_card(rows, lesson, due)
     total = len(rows)
     graded = [r for r in rows if confirmed(r)]
     stated = [r for r in graded if r["sure"] is not None]
@@ -683,13 +702,10 @@ def card_text(session):
         lines.append(f"  {unchecked} of {total} answer keys had no independent check.")
     if len(graded) < total:
         lines.append("  Scores use confirmed grades only. Try a fresh case for the rest.")
-    states = idea_states()
-    due = min(states[idea_key(row)]["due"] for row in rows)
     lines.append(f"  next test: {nice_date(due)}. To take it, say: review")
     if info["command"] == "learn":
         ideas = dict.fromkeys(row["idea"].replace("-", " ") for row in rows)
         lines.append("  review practice: " + ", ".join(ideas))
-        lesson = lesson_status()[session]
         if lesson.get("next"):
             lines.append(f"  continue {title}: {lesson['next']}")
         elif "next" in lesson:
@@ -699,7 +715,13 @@ def card_text(session):
 
 def cmd_card(args):
     ensure_home()
-    print(card_text(args.session))
+    session = args.session
+    if not session:
+        rows = attempts()
+        if not rows:
+            raise Problem("no recorded attempts yet")
+        session = rows[-1]["session"]
+    print(card_text(session, args.brief))
     refresh_progress()
 
 
@@ -924,7 +946,8 @@ def main(argv=None):
     dispute.add_argument("--note", required=True)
     dispute.set_defaults(run=cmd_dispute)
     card = sub.add_parser("card", help="print the result card for a session")
-    card.add_argument("session")
+    card.add_argument("session", nargs="?", help="defaults to the session with the latest attempt")
+    card.add_argument("--brief", action="store_true", help="show scores, unfinished work and review date")
     card.set_defaults(run=cmd_card)
     due = sub.add_parser("due", help="list what is due for a test today")
     due.add_argument("--json", action="store_true")

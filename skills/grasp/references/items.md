@@ -100,7 +100,7 @@ no independent check and says so.
   on an unchecked key. For an actual objection, settle it before grading. If the key
   fails or the objection remains open, use `record <session> <item> unresolved --note
   "<objection>"` with confidence only if stated. If already recorded, use
-  `dispute <session> <item> --note "<objection>"` and show the revised card.
+  `dispute <session> <item> --note "<objection>"` and give the revised short recap.
   Preserve the original attempt. Use a fresh, independently checked item for the same
   idea to assess it again. Only confirmed grades count toward scores and change the interval.
 - The script can prove a number. It cannot prove that your rule fits your answer. Read the
