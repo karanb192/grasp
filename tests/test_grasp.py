@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1] / "skills" / "grasp"
@@ -681,6 +682,24 @@ class GraspTest(Base):
         self.run_cli("progress")
         self.assertEqual(draft.read_text(), "my draft")
         self.assertEqual([p.name for p in Path(self.home.name).iterdir() if p.name.startswith(".grasp-")], [])
+
+    def test_concurrent_batches_keep_every_item_with_unique_ids(self):
+        def save(batch):
+            rows = [item(f"batch {batch} idea {i}", "understanding") for i in range(50)]
+            return self.add(*rows, met=True).stdout
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            outputs = list(pool.map(save, range(6)))
+
+        rows = [json.loads(line) for line in self.items_file().read_text().splitlines()]
+        self.assertEqual(len(rows), 300)
+        self.assertEqual(len({row["idea"] for row in rows}), 300)
+        self.assertEqual({row["id"] for row in rows}, {f"compound-interest-{i}" for i in range(1, 301)})
+        for output in outputs:
+            self.assertIn("next test of this material", output)
+        self.run_cli("validate")
+        page = (Path(self.home.name) / "PROGRESS.md").read_text()
+        self.assertEqual(page.strip(), self.run_cli("progress").stdout.strip())
 
     def test_keep_reports_a_saved_batch_when_the_log_is_damaged(self):
         self.run_cli("home")

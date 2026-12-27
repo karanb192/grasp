@@ -8,6 +8,7 @@ Standard library only.
 import argparse
 import ast
 import datetime as dt
+import fcntl
 import json
 import operator
 import os
@@ -16,6 +17,7 @@ import secrets
 import sys
 import tempfile
 import unicodedata
+from contextlib import contextmanager
 from pathlib import Path
 
 # A quality an item can test directly. Retention and metacognition are never
@@ -105,14 +107,30 @@ def owns(root):
         return False
 
 
+@contextmanager
+def record_lock():
+    # Lock the directory itself, before first use can race to create the marker or log.
+    # This leaves no lock file in a folder that might belong to someone else.
+    root = home()
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError as error:
+        raise Problem(f"cannot open record folder {root}: {error}") from error
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
 def ensure_home():
     """Use the record folder only if this script made it. It never writes into a folder it does not own."""
     root = home()
     if not owns(root):
-        if root.is_symlink() or (root.exists() and (not root.is_dir() or any(root.iterdir()))):
+        if root.is_symlink() or any(root.iterdir()):
             raise Problem(f"{root} already holds other files and was not made by grasp. "
                           "Nothing was written. Set GRASP_HOME to an empty or new folder.")
-        root.mkdir(parents=True, exist_ok=True)
         (root / MARKER).write_text(MARKER_TEXT)
     if (root / "subjects").is_symlink():
         raise Problem(f"{root / 'subjects'} is a link. Nothing was written.")
@@ -530,9 +548,8 @@ def cmd_add(args):
     ensure_home()
     name = args.subject.strip()
     subject = slug(name)
-    text = Path(args.file).read_text() if args.file else sys.stdin.read()
     incoming = []
-    for number, line in enumerate(text.splitlines(), 1):
+    for number, line in enumerate(args.text.splitlines(), 1):
         if not line.strip():
             continue
         try:
@@ -586,7 +603,7 @@ def cmd_map(args):
         guard(path)
         print(path.read_text() if path.exists() else "No map saved for this subject yet.", end="" if path.exists() else "\n")
         return
-    text = Path(args.file).read_text() if args.file else sys.stdin.read()
+    text = args.text
     if not text.strip():
         raise Problem("the map is empty; nothing was saved")
     # A second session must build on the first map, not wipe it.
@@ -1019,8 +1036,12 @@ def main(argv=None):
     sub.add_parser("validate", help="check every item and the log").set_defaults(run=cmd_validate)
     args = parser.parse_args(argv)
     try:
-        return args.run(args) or 0
-    except Problem as problem:
+        # A caller still composing a lesson must not block another session.
+        if args.cmd == "add" or (args.cmd == "map" and not args.show):
+            args.text = Path(args.file).read_text() if args.file else sys.stdin.read()
+        with record_lock():
+            return args.run(args) or 0
+    except (Problem, OSError) as problem:
         print(f"grasp: {problem}", file=sys.stderr)
         return 2
 
