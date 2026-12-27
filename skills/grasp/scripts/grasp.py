@@ -567,10 +567,7 @@ def cmd_add(args):
         kept.add((subject, row["idea"]))
         append_jsonl(path, row)
         print(f"{row['id']}  {row['quality']}  {row['idea']}")
-    if args.met:
-        states = idea_states()
-        print(f"next test of this material: {nice_date(min(states[key]['due'] for key in kept))}")
-    refresh_progress()
+    refresh_progress(kept=kept if args.met else None)
 
 
 def cmd_item(args):
@@ -657,9 +654,8 @@ def cmd_record(args):
     if args.note:
         row["note"] = args.note
     append_jsonl(home() / "log.jsonl", row)
-    state = idea_states(rows + [row])[idea_key(row)]
-    print(f"recorded {item['id']}: {args.result}; next test of {item['idea']} on {state['due']}")
-    refresh_progress()
+    print(f"recorded {item['id']}: {args.result}")
+    refresh_progress(recorded=row)
 
 
 def brief_card(rows, lesson, due, gap):
@@ -878,12 +874,19 @@ def write_progress():
     put(home() / "PROGRESS.md", progress_text())
 
 
-def refresh_progress():
-    """Rebuild the page after a save. The save already happened, so a failure here must not look like a failed save."""
+def refresh_progress(*, kept=None, recorded=None):
+    """A failed report must never make a committed save look safe to retry."""
     try:
+        if kept:
+            states = idea_states()
+            print(f"next test of this material: {nice_date(min(states[key]['due'] for key in kept))}")
+        elif recorded:
+            state = idea_states()[idea_key(recorded)]
+            print(f"next test of {recorded['idea']} on {state['due']}")
         write_progress()
-    except (Problem, OSError) as error:
-        print(f"saved, but the progress page was not rebuilt ({error}). Do not repeat the save; run: grasp.py progress")
+    except (Problem, OSError, ValueError, OverflowError, LookupError, TypeError, AttributeError) as error:
+        print(f"Saved, but could not refresh progress ({error}). Do not repeat the save. "
+              "Check the record with grasp.py validate, then run grasp.py progress after fixing the problem.")
 
 
 def cmd_progress(args):
