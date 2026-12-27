@@ -143,11 +143,11 @@ for the nine qualities of learning and how Grasp chooses what to practise.
 
 ## Install
 
-You need Python 3.9 or newer and a local agent that can run Python.
+You need Python 3.9 or newer on macOS or Linux and a local agent that can run Python.
 Install the whole [skill folder](skills/grasp). The tutor uses the
 references to plan lessons and the script to keep your record.
 
-On macOS or Linux, clone the repo once in a directory you want to keep.
+Clone the repo once in a directory you want to keep.
 
 ```sh
 git clone https://github.com/karanb192/grasp.git
@@ -325,7 +325,10 @@ also teaches by asking questions. It offers a summary you can paste into a
 new chat. Grasp uses a local record to carry practice and unfinished lessons
 between chats.
 
-## Develop
+## Development
+
+Grasp uses the [MIT license](LICENSE). See [Contributing](CONTRIBUTING.md)
+for how to report a bug, try changes in a temporary record and send a pull request.
 
 ```sh
 python3 -m unittest discover -s tests
