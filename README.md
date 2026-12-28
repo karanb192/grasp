@@ -86,8 +86,8 @@ completes `TH`. So `HH` wins one time in four.
 Now imagine two people who both picked the winner. They made the same bet.
 Would you give them the same lesson?
 
-- **“I guessed.”** Go back to the flips. Where did the race end? What did
-  you notice about the flip just before the run of heads in the clue?
+- **“I guessed.”** Go back to the flips `H T H T H H H`. Where did the race
+  end? What came just before the two heads that ended it?
 - **“I can explain why.”** Try your argument on a problem that looks different.
 
 <details>
@@ -133,13 +133,15 @@ independent check, such as a calculation or a passage you can inspect.
 If it has only its own judgment to go on, the grade stays provisional.
 You can challenge it.
 
-**Try the test you set out to pass.** Send a friend the [two bets](#grasp)
-with the answers folded away. Next week, close this page and explain the
-race. If they ask “But isn't every set of three flips equally likely?”,
-can you show them how that can be true and one player still has an advantage?
-
 [Read the short version of the learning model](skills/grasp/references/model.md)
 for the nine qualities of learning and how Grasp chooses what to practise.
+
+## Try the test you set out to pass
+
+Send a friend the [two bets](#grasp) with the answers folded away. Next
+week, close this page and explain the race. If they ask “But isn't every
+set of three flips equally likely?”, can you show them how that can be
+true and one player still has an advantage?
 
 ## Install
 
@@ -166,6 +168,10 @@ mkdir -p ~/.claude/skills && ln -s "$PWD/grasp/skills/grasp" ~/.claude/skills/
 ```sh
 mkdir -p ~/.agents/skills && ln -s "$PWD/grasp/skills/grasp" ~/.agents/skills/
 ```
+
+To check the install, open a new chat and type `/grasp` in Claude Code or
+`$grasp` in Codex. Grasp should appear in the list. If it doesn't, check
+that the link points to `skills/grasp` inside your clone.
 
 ## Try it on your own subject
 
@@ -319,7 +325,7 @@ rebuild progress after resolving the warning.
 
 ## Limits
 
-- We haven't established how well people retain what they learn with Grasp
+- No one has measured how well people retain what they learn with Grasp
   over several weeks. The review gaps of 2, 7, 21 and 60 days are starting values.
 - The tutor can misjudge an open answer or how much help it gave. Check
   the recorded attempts if a grade surprises you.
