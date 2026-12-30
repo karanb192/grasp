@@ -1,0 +1,11 @@
+{
+  "name": "grasp",
+  "description": "A tutor that asks you to make a prediction, uses your reasoning to decide what to teach and brings each idea back days later. Needs Python 3.9 or newer.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Karan Bansal"
+  },
+  "repository": "https://github.com/karanb192/grasp",
+  "license": "MIT",
+  "keywords": ["tutor", "learning", "spaced-repetition", "active-recall", "skill"]
+}

@@ -18,6 +18,9 @@ learning record, [report it privately](SECURITY.md).
   an answer checkable.
 - [The Python script](skills/grasp/scripts/grasp.py) stores the record and
   calculates scores and review dates. It uses the standard library.
+- The plugin manifests in `.claude-plugin`, `.codex-plugin` and
+  `.agents/plugins` package that same skill folder for Claude Code and Codex.
+  Keep their names and versions in step.
 
 ## Run the tests
 

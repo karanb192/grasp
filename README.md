@@ -145,9 +145,56 @@ true and one player still has an advantage?
 
 ## Install
 
-You need Python 3.9 or newer on macOS or Linux and a local agent that can run Python.
-Install the whole [skill folder](skills/grasp). The tutor uses the
-references to plan lessons and the script to keep your record.
+You need Python 3.9 or newer on macOS or Linux and a local agent that can
+run Python. Run the two lines for your agent.
+
+[Claude Code](https://code.claude.com/docs/en/discover-plugins)
+
+```sh
+claude plugin marketplace add karanb192/grasp
+claude plugin install grasp@grasp
+```
+
+[Codex](https://developers.openai.com/codex/plugins/)
+
+```sh
+codex plugin marketplace add karanb192/grasp
+codex plugin add grasp@grasp
+```
+
+To check the install, open a new chat and type `/grasp` in Claude Code or
+`$grasp` in Codex. Grasp should appear in the list.
+
+<details>
+<summary>Update or remove the plugin</summary>
+
+Claude Code
+
+```sh
+claude plugin marketplace update grasp
+claude plugin update grasp@grasp
+claude plugin uninstall grasp@grasp
+```
+
+Codex
+
+```sh
+codex plugin marketplace upgrade grasp
+codex plugin add grasp@grasp
+codex plugin remove grasp@grasp
+```
+
+Start a new chat after an update. Your record in `~/grasp-record` stays
+where it is.
+
+</details>
+
+<details>
+<summary>Install from a clone instead</summary>
+
+Use one route per agent, the plugin or the link, so the skill isn't listed twice.
+Link the whole [skill folder](skills/grasp). The tutor uses the references
+to plan lessons and the script to keep your record.
 
 Clone the repo once in a directory you want to keep.
 
@@ -157,21 +204,22 @@ git clone https://github.com/karanb192/grasp.git
 
 From the same directory, run the line for your agent.
 
-[Claude Code](https://code.claude.com/docs/en/skills)
+Claude Code
 
 ```sh
 mkdir -p ~/.claude/skills && ln -s "$PWD/grasp/skills/grasp" ~/.claude/skills/
 ```
 
-[Codex](https://developers.openai.com/codex/skills/)
+Codex
 
 ```sh
 mkdir -p ~/.agents/skills && ln -s "$PWD/grasp/skills/grasp" ~/.agents/skills/
 ```
 
-To check the install, open a new chat and type `/grasp` in Claude Code or
-`$grasp` in Codex. Grasp should appear in the list. If it doesn't, check
-that the link points to `skills/grasp` inside your clone.
+If Grasp doesn't appear in the list, check that the link points to
+`skills/grasp` inside your clone.
+
+</details>
 
 ## Try it on your own subject
 

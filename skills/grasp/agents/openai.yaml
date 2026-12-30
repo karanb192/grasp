@@ -1,0 +1,4 @@
+interface:
+  display_name: "Grasp"
+  short_description: "A tutor that tests what you know and what lasts"
+  default_prompt: "Use $grasp to check my understanding of a topic I name."

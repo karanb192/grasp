@@ -1,0 +1,23 @@
+{
+  "name": "grasp",
+  "version": "0.1.0",
+  "description": "A tutor that asks you to make a prediction, uses your reasoning to decide what to teach and brings each idea back days later.",
+  "author": {
+    "name": "Karan Bansal",
+    "url": "https://github.com/karanb192"
+  },
+  "repository": "https://github.com/karanb192/grasp",
+  "license": "MIT",
+  "keywords": ["tutor", "learning", "spaced-repetition", "active-recall", "skill"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Grasp",
+    "shortDescription": "A tutor that tests what you know and what lasts",
+    "longDescription": "Check what you know, learn the gap and review each idea after a delay. Grasp keeps your practice in plain files on your machine. Requires Python 3.9 or newer.",
+    "developerName": "Karan Bansal",
+    "category": "Education & Research",
+    "capabilities": ["Interactive", "Write"],
+    "websiteURL": "https://github.com/karanb192/grasp",
+    "defaultPrompt": ["Check my understanding of Git. I want to undo a change on a shared branch without losing anyone else's work."]
+  }
+}

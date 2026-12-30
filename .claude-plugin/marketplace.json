@@ -1,0 +1,14 @@
+{
+  "name": "grasp",
+  "description": "Grasp, a tutor for Claude Code",
+  "owner": {
+    "name": "Karan Bansal"
+  },
+  "plugins": [
+    {
+      "name": "grasp",
+      "description": "A tutor that asks you to make a prediction, uses your reasoning to decide what to teach and brings each idea back days later.",
+      "source": "./"
+    }
+  ]
+}
