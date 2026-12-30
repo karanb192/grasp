@@ -52,16 +52,28 @@ class Packaging(unittest.TestCase):
         skill = (ROOT / "skills" / "grasp" / "SKILL.md").read_text()
         header = skill.split("---", 2)[1]
         hint = re.search(r'^argument-hint: "\[(.+)\]"$', header, re.M).group(1)
-        requests = [part.split()[0] for part in hint.split(" | ")]
-        self.assertEqual(requests, ["check", "learn", "continue", "keep", "review", "progress", "help"])
+        requests = hint.split(" | ")
+        self.assertEqual(
+            requests,
+            ["check TOPIC", "learn TOPIC", "continue my lesson", "keep LINK", "review", "progress", "help"],
+        )
         # Claude Code shows angle brackets in a description as escaped text.
-        self.assertNotRegex(header.replace("description: >-", ""), r"[<>]")
-        shown = skill.split("## Show the requests\n", 1)[1].split("\n## ", 1)[0]
-        table = (ROOT / "README.md").read_text().split("All requests and what they do", 1)[1].split("</details>", 1)[0]
-        for request in requests:
-            if request != "help":
-                self.assertIn(f"`{request}", shown, request)
-            self.assertIn(f"`{request}", table, request)
+        description = header.replace("description: >-", "")
+        self.assertNotRegex(description, r"[<>]")
+        # A bare "help" in the description would load the skill during unrelated work.
+        self.assertNotIn('"help"', description)
+
+        def spans(text):
+            return [span.lower().replace("<", "").replace(">", "") for span in re.findall(r"`([^`]+)`", text)]
+
+        shown = spans(skill.split("## Show the requests\n", 1)[1].split("\n## ", 1)[0])
+        table = spans((ROOT / "README.md").read_text().split("All requests and what they do", 1)[1].split("</details>", 1)[0])
+        wanted = [request.lower() for request in requests if request != "help"]
+        wanted += ["show my map", "show my full card"]
+        for request in wanted:
+            self.assertTrue(any(span == request or span.startswith(request + ",") for span in shown), request)
+            self.assertTrue(any(span == request or span.startswith(request + ",") for span in table), request)
+        self.assertIn("help", table)
 
     def test_codex_starter_prompts_fit_the_directory_limits(self):
         prompts = load(".codex-plugin/plugin.json")["interface"]["defaultPrompt"]
@@ -69,7 +81,7 @@ class Packaging(unittest.TestCase):
         self.assertEqual(len(set(prompts)), len(prompts))
         for prompt in prompts:
             self.assertLessEqual(len(prompt), 128, prompt)
-            self.assertTrue(prompt.startswith("$grasp "), prompt)
+            self.assertIn("Grasp", prompt)
 
 
 if __name__ == "__main__":

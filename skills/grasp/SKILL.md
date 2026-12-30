@@ -3,8 +3,8 @@ name: grasp
 description: >-
   Learn something so that it lasts. Use when the user says "check TOPIC", "do I really know
   TOPIC", "quiz me on TOPIC", "learn TOPIC", "teach me TOPIC", "keep this", "make this
-  stick", "continue my lesson", "show my map", "review", "what is due", "progress", "help", or
-  "/grasp". Tests what they know, teaches the
+  stick", "continue my lesson", "show my map", "review", "what is due", "progress", "what can
+  Grasp do", or "/grasp". Tests what they know, teaches the
   gap, saves every attempt, and brings each idea back after a delay. Not for a quick factual
   answer: answer that directly, then offer a check.
 argument-hint: "[check TOPIC | learn TOPIC | continue my lesson | keep LINK | review | progress | help]"
@@ -111,11 +111,14 @@ People use ordinary words. Route by what they want:
 | Whatever is due, with no topic named: "review", "quiz me on what I saved" | `review` |
 | To see their record: "how am I doing" | `progress` |
 | A quick fact | Answer it. Then offer `check` in one line. |
-| To know what they can ask: "help", "what can you do", or the skill's name with nothing after it | Show the requests as described below |
+| To know what they can ask Grasp: its name with nothing after it, "what can Grasp do", or "help" inside a Grasp conversation | Show the requests as described below |
 
 If a request fits two, ask one short question.
 
 ## Show the requests
+
+This is for someone who asked about Grasp or is already in a Grasp conversation. A bare
+"help" during other work is about that work: leave the record alone and answer them there.
 
 Run `grasp.py due` and `grasp.py resume`. Reply in a few lines, then wait. Start no
 session and ask no practice question.
@@ -130,7 +133,8 @@ List what they can say, in these words:
 - `show my map`, `show my full card` and `progress` to look at their record
 
 Say that ordinary sentences work too. If a review is due or a lesson is unfinished, name
-it in one line and offer it first. End by asking what they want to do.
+it in one line and offer it first. If nothing is recorded yet, say so and suggest a first
+`check` or `learn`. End by asking what they want to do.
 
 ## Show the map
 
@@ -289,7 +293,8 @@ did.
 "What is due today?"
 
 1. `grasp.py due --json`. If its `due` list is empty, tell them the date in `next_due` and
-   stop.
+   stop. If `next_due` is also empty, nothing is recorded yet: say so and offer a first
+   `check` or `learn`.
 2. `grasp.py start review`.
 3. For each due idea, match the saved `quality` and `target` when present. Prefer a matching
    item from `unused_items`. Use `grasp.py item <id>` for the question alone.

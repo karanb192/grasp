@@ -255,8 +255,8 @@ If Grasp doesn't appear in the list, check that the link points to
 ## Try it on your own subject
 
 In that chat, ask Grasp to check something you think you know. In Codex,
-start the message with `$grasp`. Codex picks a skill by its name, so a
-plain request may not load it.
+type `$` and pick Grasp from the list first. Codex chooses a skill by its
+name, so a plain request may not load it.
 
 > Check my understanding of Git. I want to undo a change on a shared branch
 > without losing anyone else's work.
@@ -285,9 +285,9 @@ review: 5 Dec 2026
 
 ## Pick up where you left off
 
-Open a fresh chat on the same machine and choose what you want to do. Type
-`/grasp` in Claude Code or `$grasp` in Codex with nothing after it to see
-what you can ask and what is due.
+Open a fresh chat on the same machine and choose what you want to do. Call
+Grasp with nothing after it to see what you can ask and what is due. That
+is `/grasp` in Claude Code. In Codex, type `$` and pick Grasp.
 
 - **`continue my lesson`** picks up the unfinished task. If you've worked
   out why we have seasons but haven't explained it to a child yet, that's
@@ -308,7 +308,7 @@ what you can ask and what is due.
 | `review` | You want whatever is due today |
 | `show my full card` | Inspect the latest session with recorded answers |
 | `progress` | Get a short update, or ask for the full record across sessions |
-| `help` | See this list in the chat, with anything due or unfinished |
+| `help` | In a Grasp chat, see this list with anything due or unfinished |
 
 Ordinary sentences work too. Ask “quiz me on what I saved” for a review.
 For a close reading, tell the tutor to stick to your text. Use `keep` to

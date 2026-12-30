@@ -19,9 +19,9 @@
     "capabilities": ["Interactive", "Write"],
     "websiteURL": "https://github.com/karanb192/grasp",
     "defaultPrompt": [
-      "$grasp check my understanding of Git. I want to undo a change on a shared branch without losing anyone's work.",
-      "$grasp teach me why we have seasons. I want to explain it to a curious kid without a diagram next month.",
-      "$grasp review what is due today."
+      "Use Grasp to check my understanding of Git. I want to undo a change on a shared branch without losing anyone's work.",
+      "Use Grasp to teach me why we have seasons. I want to explain it to a curious kid without a diagram next month.",
+      "Show me what I can ask Grasp and what is due today."
     ]
   }
 }
