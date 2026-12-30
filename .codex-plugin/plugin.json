@@ -18,6 +18,10 @@
     "category": "Education & Research",
     "capabilities": ["Interactive", "Write"],
     "websiteURL": "https://github.com/karanb192/grasp",
-    "defaultPrompt": ["Check my understanding of Git. I want to undo a change on a shared branch without losing anyone else's work."]
+    "defaultPrompt": [
+      "$grasp check my understanding of Git. I want to undo a change on a shared branch without losing anyone's work.",
+      "$grasp teach me why we have seasons. I want to explain it to a curious kid without a diagram next month.",
+      "$grasp review what is due today."
+    ]
   }
 }

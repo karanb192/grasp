@@ -48,6 +48,29 @@ class Packaging(unittest.TestCase):
             ],
         )
 
+    def test_the_requests_shown_to_a_learner_stay_in_step(self):
+        skill = (ROOT / "skills" / "grasp" / "SKILL.md").read_text()
+        header = skill.split("---", 2)[1]
+        hint = re.search(r'^argument-hint: "\[(.+)\]"$', header, re.M).group(1)
+        requests = [part.split()[0] for part in hint.split(" | ")]
+        self.assertEqual(requests, ["check", "learn", "continue", "keep", "review", "progress", "help"])
+        # Claude Code shows angle brackets in a description as escaped text.
+        self.assertNotRegex(header.replace("description: >-", ""), r"[<>]")
+        shown = skill.split("## Show the requests\n", 1)[1].split("\n## ", 1)[0]
+        table = (ROOT / "README.md").read_text().split("All requests and what they do", 1)[1].split("</details>", 1)[0]
+        for request in requests:
+            if request != "help":
+                self.assertIn(f"`{request}", shown, request)
+            self.assertIn(f"`{request}", table, request)
+
+    def test_codex_starter_prompts_fit_the_directory_limits(self):
+        prompts = load(".codex-plugin/plugin.json")["interface"]["defaultPrompt"]
+        self.assertTrue(1 <= len(prompts) <= 3)
+        self.assertEqual(len(set(prompts)), len(prompts))
+        for prompt in prompts:
+            self.assertLessEqual(len(prompt), 128, prompt)
+            self.assertTrue(prompt.startswith("$grasp "), prompt)
+
 
 if __name__ == "__main__":
     unittest.main()

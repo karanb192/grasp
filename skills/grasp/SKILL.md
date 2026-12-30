@@ -1,12 +1,13 @@
 ---
 name: grasp
 description: >-
-  Learn something so that it lasts. Use when the user says "check <topic>", "do I really know
-  <topic>", "quiz me on <topic>", "learn <topic>", "teach me <topic>", "keep this", "make this
-  stick", "continue my lesson", "show my map", "review", "what is due", "progress", or
+  Learn something so that it lasts. Use when the user says "check TOPIC", "do I really know
+  TOPIC", "quiz me on TOPIC", "learn TOPIC", "teach me TOPIC", "keep this", "make this
+  stick", "continue my lesson", "show my map", "review", "what is due", "progress", "help", or
   "/grasp". Tests what they know, teaches the
   gap, saves every attempt, and brings each idea back after a delay. Not for a quick factual
   answer: answer that directly, then offer a check.
+argument-hint: "[check TOPIC | learn TOPIC | continue my lesson | keep LINK | review | progress | help]"
 ---
 
 # grasp
@@ -110,8 +111,26 @@ People use ordinary words. Route by what they want:
 | Whatever is due, with no topic named: "review", "quiz me on what I saved" | `review` |
 | To see their record: "how am I doing" | `progress` |
 | A quick fact | Answer it. Then offer `check` in one line. |
+| To know what they can ask: "help", "what can you do", or the skill's name with nothing after it | Show the requests as described below |
 
 If a request fits two, ask one short question.
+
+## Show the requests
+
+Run `grasp.py due` and `grasp.py resume`. Reply in a few lines, then wait. Start no
+session and ask no practice question.
+
+List what they can say, in these words:
+
+- `check TOPIC` to find out where they stand
+- `learn TOPIC` to be taught
+- `continue my lesson` to pick up an unfinished one
+- `keep LINK, FILE OR NOTE` to hold on to something they read, watched or were told
+- `review` for whatever is due today
+- `show my map`, `show my full card` and `progress` to look at their record
+
+Say that ordinary sentences work too. If a review is due or a lesson is unfinished, name
+it in one line and offer it first. End by asking what they want to do.
 
 ## Show the map
 
