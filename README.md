@@ -86,8 +86,8 @@ completes `TH`. So `HH` wins one time in four.
 Now imagine two people who both picked the winner. They made the same bet.
 Would you give them the same lesson?
 
-- **“I guessed.”** Go back to the flips `H T H T H H H`. Where did the race
-  end? What came just before the two heads that ended it?
+- **“I guessed.”** Return to Game 2 and the flips `H T H T H H H`. Where did
+  that race end? What came just before the two heads that ended it?
 - **“I can explain why.”** Try your argument on a problem that looks different.
 
 <details>
@@ -139,7 +139,7 @@ for the nine qualities of learning and how Grasp chooses what to practise.
 ## Try the test you set out to pass
 
 Send a friend the [two bets](#grasp) with the answers folded away. Next
-week, close this page and explain the race. If they ask “But isn't every
+week, close this page and explain the second game. If they ask “But isn't every
 set of three flips equally likely?”, can you show them how that can be
 true and one player still has an advantage?
 
@@ -175,7 +175,7 @@ that the link points to `skills/grasp` inside your clone.
 
 ## Try it on your own subject
 
-In a new chat, ask Grasp to check something you think you know.
+In that chat, ask Grasp to check something you think you know.
 
 > Check my understanding of Git. I want to undo a change on a shared branch
 > without losing anyone else's work.
@@ -325,7 +325,7 @@ rebuild progress after resolving the warning.
 
 ## Limits
 
-- No one has measured how well people retain what they learn with Grasp
+- We haven't established how well people retain what they learn with Grasp
   over several weeks. The review gaps of 2, 7, 21 and 60 days are starting values.
 - The tutor can misjudge an open answer or how much help it gave. Check
   the recorded attempts if a grade surprises you.
