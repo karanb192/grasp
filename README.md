@@ -152,6 +152,9 @@ that reads skills, can run Python 3.9 or newer on macOS or Linux and keeps
 files between chats. So far it has been tried in Claude Code and Codex,
 which install it as a plugin.
 
+The script uses only Python's standard library. It makes no network calls
+and writes only inside your record folder.
+
 If you already linked a clone of Grasp for an agent, remove that link first
 so the skill isn't listed twice.
 
@@ -410,9 +413,15 @@ rebuild progress after resolving the warning.
 ## Related work
 
 [Jane Street's Socratic Tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
-also teaches by asking questions. It offers a summary you can paste into a
-new chat. Grasp uses a local record to carry practice and unfinished lessons
-between chats.
+also teaches by asking questions. It places you with a short diagnostic,
+tracks each subskill on levels 0 to 5 and re-tests earlier ones during a
+course. To carry on in a new chat, you paste a summary it gives you. Grasp
+keeps a dated record on your machine, so a fresh chat days later knows what
+is due.
+
+A single instruction such as “quiz me and don't give me the answer” also
+works for one sitting. Grasp adds a record that outlives the chat, review
+dates set by a script and a check on the answer key.
 
 ## Development
 
