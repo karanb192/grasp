@@ -762,6 +762,15 @@ class GraspTest(Base):
         self.assertIn("ok: 1 items", self.run_cli("validate").stdout)
         self.assertEqual((Path(self.home.name) / "private.txt").read_text(), "mine")
 
+    def test_an_empty_schedule_is_not_called_an_empty_record(self):
+        self.assertIn("Nothing recorded yet.", self.run_cli("due").stdout)
+        lesson = self.run_cli("start", "learn", "seasons", "--target", "explain seasons to a child").stdout.strip()
+        self.run_cli("finish", lesson, "--next", "explain the tilt without a diagram")
+        waiting = json.loads(self.run_cli("due", "--json").stdout)
+        self.assertEqual((waiting["due"], waiting["next_due"]), ([], None))
+        self.assertEqual(len(json.loads(self.run_cli("resume").stdout)), 1)
+        self.assertEqual(self.run_cli("due").stdout.strip(), "Nothing is scheduled for review.")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -133,8 +133,8 @@ List what they can say, in these words:
 - `show my map`, `show my full card` and `progress` to look at their record
 
 Say that ordinary sentences work too. If a review is due or a lesson is unfinished, name
-it in one line and offer it first. If nothing is recorded yet, say so and suggest a first
-`check` or `learn`. End by asking what they want to do.
+it in one line and offer it first. If nothing is due and no lesson is unfinished, suggest
+a `check` or `learn`. End by asking what they want to do.
 
 ## Show the map
 
@@ -293,8 +293,9 @@ did.
 "What is due today?"
 
 1. `grasp.py due --json`. If its `due` list is empty, tell them the date in `next_due` and
-   stop. If `next_due` is also empty, nothing is recorded yet: say so and offer a first
-   `check` or `learn`.
+   stop. With no `next_due` either, say nothing is scheduled for review. Then run
+   `grasp.py resume`: offer to continue an unfinished lesson if there is one, otherwise
+   offer a `check` or `learn`.
 2. `grasp.py start review`.
 3. For each due idea, match the saved `quality` and `target` when present. Prefer a matching
    item from `unused_items`. Use `grasp.py item <id>` for the question alone.

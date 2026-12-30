@@ -828,6 +828,8 @@ def cmd_due(args):
         later = next_due()
         if later:
             print(f"Nothing is due today. Next test: {nice_date(later)}.")
+        elif log_rows():
+            print("Nothing is scheduled for review.")
         else:
             print("Nothing recorded yet. Start with: check <something you think you know>")
         return

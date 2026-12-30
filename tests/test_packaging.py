@@ -68,11 +68,13 @@ class Packaging(unittest.TestCase):
 
         shown = spans(skill.split("## Show the requests\n", 1)[1].split("\n## ", 1)[0])
         table = spans((ROOT / "README.md").read_text().split("All requests and what they do", 1)[1].split("</details>", 1)[0])
-        wanted = [request.lower() for request in requests if request != "help"]
+        # The hint has room for one word after keep; the lists spell out all three.
+        full = {"keep link": "keep link, file or note"}
+        wanted = [full.get(request.lower(), request.lower()) for request in requests if request != "help"]
         wanted += ["show my map", "show my full card"]
         for request in wanted:
-            self.assertTrue(any(span == request or span.startswith(request + ",") for span in shown), request)
-            self.assertTrue(any(span == request or span.startswith(request + ",") for span in table), request)
+            self.assertIn(request, shown)
+            self.assertIn(request, table)
         self.assertIn("help", table)
 
     def test_codex_starter_prompts_fit_the_directory_limits(self):
