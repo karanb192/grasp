@@ -39,8 +39,7 @@ class Packaging(unittest.TestCase):
         self.assertEqual(target, f"{name}@{load('.agents/plugins/marketplace.json')['name']}")
         readme = (ROOT / "README.md").read_text()
         install = readme.split("## Install\n", 1)[1].split("<details>", 1)[0]
-        blocks = [block.strip().splitlines() for block in install.split("```sh\n")[1:]]
-        blocks = [[line for line in block if line != "```"][:2] for block in blocks]
+        blocks = [block.strip().splitlines() for block in re.findall(r"```sh\n(.*?)```", install, re.S)]
         self.assertEqual(
             blocks,
             [
@@ -48,6 +47,7 @@ class Packaging(unittest.TestCase):
                 ["codex plugin marketplace add karanb192/grasp", f"codex plugin add {target}"],
             ],
         )
+
 
 if __name__ == "__main__":
     unittest.main()
