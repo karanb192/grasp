@@ -24,14 +24,20 @@ class Readme(unittest.TestCase):
         self.assertEqual(len(expected), 9)
 
         section = README.split("## Nine ways to tell what you know", 1)[1].split("\n## ", 1)[0]
-        shown = re.findall(r"<tr><td>(.+?)</td><td>(.+?)</td></tr>", section)
+        shown = re.findall(r"<td>(.+?)</td><td>(.+?)</td></tr>", section)
         self.assertEqual(shown, expected)
-        grouped = {}
-        for group, quality in re.findall(r'colspan="2"><strong>(.+?)</strong>|<tr><td>(.+?)</td><td>', section):
+        grouped, spans = {}, {}
+        for span, group, quality in re.findall(
+            r'<th rowspan="(\d)" scope="rowgroup">(.+?)</th>|<td>(.+?)</td><td>', section
+        ):
             if group:
                 grouped[group] = []
+                spans[group] = int(span)
             else:
                 grouped[list(grouped)[-1]].append(quality)
+        # A group cell that spans the wrong number of rows pushes the next rows sideways.
+        self.assertEqual(spans, {group: len(rows) for group, rows in grouped.items()})
+        self.assertEqual(section.count("<tbody>"), len(grouped))
         self.assertEqual(
             grouped,
             {

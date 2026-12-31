@@ -25,21 +25,28 @@ That change can show up in nine ways. Think of something you believe you
 know well, then ask yourself each question.
 
 <table>
-<tr><th>Quality</th><th>Ask yourself</th></tr>
-<tr><td colspan="2"><strong>Know it</strong></td></tr>
-<tr><td>Understanding</td><td>Do I get it?</td></tr>
+<thead>
+<tr><th></th><th>Quality</th><th>Ask yourself</th></tr>
+</thead>
+<tbody>
+<tr><th rowspan="2" scope="rowgroup">Know it</th><td>Understanding</td><td>Do I get it?</td></tr>
 <tr><td>Connection</td><td>How does this relate to what I know?</td></tr>
-<tr><td colspan="2"><strong>Keep it</strong></td></tr>
-<tr><td>Retention</td><td>Will I still know it in six months?</td></tr>
+</tbody>
+<tbody>
+<tr><th rowspan="2" scope="rowgroup">Keep it</th><td>Retention</td><td>Will I still know it in six months?</td></tr>
 <tr><td>Recall</td><td>Can I bring it up on the spot?</td></tr>
-<tr><td colspan="2"><strong>Use it</strong></td></tr>
-<tr><td>Fluent performance</td><td>Can I do it cleanly, every time?</td></tr>
+</tbody>
+<tbody>
+<tr><th rowspan="3" scope="rowgroup">Use it</th><td>Fluent performance</td><td>Can I do it cleanly, every time?</td></tr>
 <tr><td>Application</td><td>Can I use it on a problem I have not seen?</td></tr>
 <tr><td>Judgment</td><td>Can I spot what is wrong with this?</td></tr>
-<tr><td colspan="2"><strong>Share it</strong></td></tr>
-<tr><td>Articulation</td><td>Can I teach it?</td></tr>
-<tr><td colspan="2"><strong>Monitor it</strong></td></tr>
-<tr><td>Metacognition</td><td>Where are my gaps?</td></tr>
+</tbody>
+<tbody>
+<tr><th rowspan="1" scope="rowgroup">Share it</th><td>Articulation</td><td>Can I teach it?</td></tr>
+</tbody>
+<tbody>
+<tr><th rowspan="1" scope="rowgroup">Monitor it</th><td>Metacognition</td><td>Where are my gaps?</td></tr>
+</tbody>
 </table>
 
 You rarely need all nine. What you want to be able to do decides which ones
