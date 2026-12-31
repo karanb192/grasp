@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 592" width="640" height="592" role="img" aria-labelledby="title desc">
+<title id="title">Same answer. Different lessons.</title>
+<desc id="desc">Two learners both answer THH and both are correct. The one who guessed is sent back to the flips, to build understanding. The one who can explain why gets a problem that looks different, to build application. Days later, each tries a fresh problem.</desc>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #1f2328; }
+.title { font-size: 30px; font-weight: 700; }
+.sub { font-size: 19px; fill: #59636e; }
+.label { font-size: 18px; fill: #59636e; }
+.coin { font-size: 23px; font-weight: 700; fill: #3d2f00; }
+.said { font-size: 21px; font-weight: 600; }
+.body { font-size: 19px; }
+.later { font-size: 20px; font-weight: 600; }
+</style>
+<text x="320" y="42" class="title" text-anchor="middle">Same answer. Different lessons.</text>
+<text x="320" y="76" class="sub" text-anchor="middle">Both bet on THH. Both are right.</text>
+<text x="164" y="118" class="label" text-anchor="middle">One learner</text>
+<circle cx="92" cy="158" r="23" fill="#f7d874" stroke="#b8860b" stroke-width="2"/><text x="92" y="166" class="coin" text-anchor="middle">T</text>
+<circle cx="148" cy="158" r="23" fill="#f7d874" stroke="#b8860b" stroke-width="2"/><text x="148" y="166" class="coin" text-anchor="middle">H</text>
+<circle cx="204" cy="158" r="23" fill="#f7d874" stroke="#b8860b" stroke-width="2"/><text x="204" y="166" class="coin" text-anchor="middle">H</text>
+<circle cx="256" cy="158" r="14" fill="#1a7f37"/><path d="M249 158 l5 5 l9 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M155 204 L164 194 L173 204" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><rect x="32" y="203" width="264" height="50" rx="12" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><path d="M156 204.5 L172 204.5" stroke="#f6f8fa" stroke-width="3"/><text x="164" y="235" class="said" text-anchor="middle">“I guessed.”</text>
+<path d="M164 262 V288 M158 282 L164 290 L170 282" fill="none" stroke="#59636e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="298" width="280" height="132" rx="10" fill="none" stroke="#d1d9e0" stroke-width="1.5"/><rect x="24" y="298" width="6" height="132" rx="3" fill="#8250df"/><text x="46" y="328" class="label" style="fill:#8250df;font-weight:600">Grasp asks next</text>
+<text x="46" y="358" class="body">Go back to the flips.</text>
+<text x="46" y="384" class="body">What came just before</text>
+<text x="46" y="410" class="body">the two heads?</text>
+<rect x="46" y="444" width="236" height="38" rx="19" fill="#f3ecfd"/><text x="164" y="469" class="label" text-anchor="middle"><tspan fill="#59636e">Builds </tspan><tspan fill="#8250df" font-weight="700">Understanding</tspan></text>
+<path d="M164 490 V514 M158 508 L164 516 L170 508" fill="none" stroke="#59636e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="476" y="118" class="label" text-anchor="middle">Another learner</text>
+<circle cx="404" cy="158" r="23" fill="#f7d874" stroke="#b8860b" stroke-width="2"/><text x="404" y="166" class="coin" text-anchor="middle">T</text>
+<circle cx="460" cy="158" r="23" fill="#f7d874" stroke="#b8860b" stroke-width="2"/><text x="460" y="166" class="coin" text-anchor="middle">H</text>
+<circle cx="516" cy="158" r="23" fill="#f7d874" stroke="#b8860b" stroke-width="2"/><text x="516" y="166" class="coin" text-anchor="middle">H</text>
+<circle cx="568" cy="158" r="14" fill="#1a7f37"/><path d="M561 158 l5 5 l9 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M467 204 L476 194 L485 204" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><rect x="344" y="203" width="264" height="50" rx="12" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><path d="M468 204.5 L484 204.5" stroke="#f6f8fa" stroke-width="3"/><text x="476" y="235" class="said" text-anchor="middle">“I can explain why.”</text>
+<path d="M476 262 V288 M470 282 L476 290 L482 282" fill="none" stroke="#59636e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="336" y="298" width="280" height="132" rx="10" fill="none" stroke="#d1d9e0" stroke-width="1.5"/><rect x="336" y="298" width="6" height="132" rx="3" fill="#0969da"/><text x="358" y="328" class="label" style="fill:#0969da;font-weight:600">Grasp asks next</text>
+<text x="358" y="358" class="body">Try your argument on</text>
+<text x="358" y="384" class="body">a problem that looks</text>
+<text x="358" y="410" class="body">different.</text>
+<rect x="358" y="444" width="236" height="38" rx="19" fill="#e7f1fd"/><text x="476" y="469" class="label" text-anchor="middle"><tspan fill="#59636e">Builds </tspan><tspan fill="#0969da" font-weight="700">Application</tspan></text>
+<path d="M476 490 V514 M470 508 L476 516 L482 508" fill="none" stroke="#59636e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="524" width="608" height="52" rx="12" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="320" y="557" class="later" text-anchor="middle">Days later, each tries a fresh problem.</text>
+</svg>

@@ -88,6 +88,13 @@ completes `TH`. So `HH` wins one time in four.
 Now imagine two people who both picked the winner. They made the same bet.
 Would you give them the same lesson?
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/same-answer-dark.svg">
+  <img src="assets/same-answer-light.svg" width="640" alt="Same answer, different lessons. Two learners both bet on THH and both are right. The one who guessed is sent back to the flips, to build understanding. The one who can explain why gets a problem that looks different, to build application. Days later, each tries a fresh problem.">
+</picture>
+
+Take either path yourself.
+
 - **“I guessed.”** Return to Game 2 and the flips `H T H T H H H`. Where did
   that race end? What came just before the two heads that ended it?
 - **“I can explain why.”** Try your argument on a problem that looks different.
@@ -114,6 +121,24 @@ The same reasoning works even though the favourite changes.
 
 **Learning is a lasting change in what you understand or can do.**
 
+That change can show up in nine ways. Each one comes with a question you can
+ask about anything you think you know.
+
+| | Quality | Ask yourself |
+|---|---|---|
+| **Know it** | Understanding | Do I get it? |
+| | Connection | How does this relate to what I know? |
+| **Keep it** | Retention | Will I still know it in six months? |
+| | Recall | Can I bring it up on the spot? |
+| **Use it** | Fluent performance | Can I do it cleanly, every time? |
+| | Application | Can I use it on a problem I have not seen? |
+| | Judgment | Can I spot what is wrong with this? |
+| **Share it** | Articulation | Can I teach it? |
+| **Monitor it** | Metacognition | Where are my gaps? |
+
+You rarely need all nine. What you want to be able to do decides which ones
+Grasp works on with you.
+
 A quiz can tell you which bet you lost. To decide what to teach you next,
 Grasp considers three things.
 
@@ -136,7 +161,7 @@ If it has only its own judgment to go on, the grade stays provisional.
 You can challenge it.
 
 [Read the short version of the learning model](skills/grasp/references/model.md)
-for the nine qualities of learning and how Grasp chooses what to practise.
+for the strictest test of each quality and how Grasp chooses what to practise.
 
 ## Try the test you set out to pass
 
