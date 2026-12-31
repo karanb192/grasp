@@ -1,6 +1,6 @@
 {
   "name": "grasp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A tutor that asks you to make a prediction, uses your reasoning to decide what to teach and brings each idea back days later.",
   "author": {
     "name": "Karan Bansal",
