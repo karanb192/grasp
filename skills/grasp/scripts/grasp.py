@@ -18,7 +18,6 @@ import sys
 import tempfile
 import unicodedata
 from contextlib import contextmanager
-from html import escape
 from pathlib import Path
 
 # A quality an item can test directly. Retention and metacognition are never
@@ -48,7 +47,6 @@ COMMANDS = ["check", "learn", "keep", "review"]
 DEFAULT_GAPS = [2, 7, 21, 60]
 REQUIRED = ["idea", "quality", "technique", "question", "answer", "rule", "source", "check"]
 PLACEHOLDER = "{value}"
-NO_CARDS = "No cards to export. Save a question and answer for this selection first."
 MARKER = ".grasp"
 MARKER_TEXT = "This folder is a grasp learning record. The grasp skill rebuilds PROGRESS.md and appends to log.jsonl.\n"
 
@@ -110,15 +108,12 @@ def owns(root):
 
 
 @contextmanager
-def record_lock(*, create=True):
+def record_lock():
     # Lock the directory itself, before first use can race to create the marker or log.
     # This leaves no lock file in a folder that might belong to someone else.
     root = home()
     try:
-        if create:
-            root.mkdir(parents=True, exist_ok=True)
-        elif not root.is_dir():
-            raise Problem(NO_CARDS)
+        root.mkdir(parents=True, exist_ok=True)
         fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     except OSError as error:
         raise Problem(f"cannot open record folder {root}: {error}") from error
@@ -794,94 +789,6 @@ def cmd_card(args):
     refresh_progress()
 
 
-def export_cards(args):
-    """Only attempts tie items to a session. A subject can also have unattempted items."""
-    subjects = home() / "subjects"
-    if not owns(home()) or subjects.is_symlink() or not subjects.is_dir():
-        raise Problem(NO_CARDS)
-    order = None
-    if args.session is not None:
-        log = home() / "log.jsonl"
-        if log.is_symlink():
-            raise Problem("Cannot select a session from a linked log.")
-        order = dict.fromkeys(
-            row["item"] for row in log_rows()
-            if isinstance(row, dict) and row.get("type") == "attempt"
-            and row.get("session") == args.session and isinstance(row.get("item"), str)
-        )
-        if not order:
-            raise Problem("No attempts saved for this session. Record an attempt or export the subject.")
-
-    folders = [subjects / slug(args.subject)] if args.subject is not None else sorted(subjects.iterdir())
-    cards = {}
-    for folder in folders:
-        path = folder / "items.jsonl"
-        if folder.is_symlink() or path.is_symlink() or not path.is_file():
-            continue
-        for item in read_jsonl(path):
-            if not isinstance(item, dict) or not isinstance(item.get("id"), str):
-                continue
-            pair = item.get("question"), item.get("answer")
-            if all(isinstance(text, str) and text.strip() for text in pair):
-                cards[item["id"]] = pair
-    if order is not None:
-        return [cards[key] for key in order if key in cards]
-    return list(cards.values())
-
-
-def offline_deck(cards):
-    # Fragment links work in a local file without scripts. Browsers without :has()
-    # show a scrollable list of questions with the same answer and next links.
-    parts = ["""<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Grasp flashcards</title>
-<style>
-body { font: 1.15rem/1.5 system-ui, sans-serif; background: #f2f6f5; color: #17332e; margin: 1rem }
-main { max-width: 34rem; margin: 8vh auto; overflow-wrap: anywhere }
-section { background: white; padding: 1.5rem; border-radius: 1rem; margin-bottom: 1rem }
-h1 { font-size: 1.4rem }
-h1, p { white-space: pre-wrap }
-a { display: inline-block; padding: .7rem 1rem; border-radius: .5rem; color: white; background: #146354 }
-div:not(:target), div:target + a { display: none }
-main:not(:has(:target)) section + section,
-main:has(:target) section:not(:target):not(:has(:target)) { display: none }
-</style>
-<main>
-"""]
-    for number, (question, answer) in enumerate(cards, 1):
-        last = number == len(cards)
-        parts.append(f"""<section id="card-{number}" tabindex="-1">
-<small>Card {number} of {len(cards)}</small>
-<h1 dir="auto">{escape(question)}</h1>
-<div id="answer-{number}" tabindex="-1">
-<p dir="auto">{escape(answer)}</p>
-<a href="#card-{1 if last else number + 1}">{'Start again' if last else 'Next card'}</a>
-</div>
-<a href="#answer-{number}">Reveal answer</a>
-</section>
-""")
-    return "".join(parts) + "</main>\n</html>\n"
-
-
-def cmd_export(args):
-    cards = export_cards(args)
-    if not cards:
-        raise Problem(NO_CARDS)
-    path = args.output
-    if path.suffix.lower() != ".html" or home().resolve() in path.resolve().parents:
-        raise Problem("Choose a new .html file outside the record folder.")
-    data = offline_deck(cards).encode("utf-8")
-    try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError:
-        raise Problem("The output file already exists. Choose a new filename.")
-    with os.fdopen(fd, "wb") as out:
-        out.write(data)
-    print(f"Exported {len(cards)} flashcard{'s' if len(cards) != 1 else ''}. Open the HTML file in a browser.")
-
-
 def due_list(include_all=False):
     items = all_items()
     out = []
@@ -1123,13 +1030,6 @@ def main(argv=None):
     card.add_argument("session", nargs="?", help="defaults to the session with the latest attempt")
     card.add_argument("--brief", action="store_true", help="show scores, unfinished work and review date")
     card.set_defaults(run=cmd_card)
-    export = sub.add_parser("export", help="save an offline HTML flashcard deck")
-    scope = export.add_mutually_exclusive_group(required=True)
-    scope.add_argument("--session", help="items attempted in this session, in first attempt order")
-    scope.add_argument("--subject", help="all items saved for this subject")
-    scope.add_argument("--all", action="store_true", help="all saved items")
-    export.add_argument("--output", required=True, type=Path, help="new .html file outside the record folder")
-    export.set_defaults(run=cmd_export)
     due = sub.add_parser("due", help="list what is due for a test today")
     due.add_argument("--json", action="store_true")
     due.add_argument("--all", action="store_true", help="include what is not due yet")
@@ -1141,7 +1041,7 @@ def main(argv=None):
         # A caller still composing a lesson must not block another session.
         if args.cmd == "add" or (args.cmd == "map" and not args.show):
             args.text = Path(args.file).read_text() if args.file else sys.stdin.read()
-        with record_lock(create=args.cmd != "export"):
+        with record_lock():
             return args.run(args) or 0
     except (Problem, OSError) as problem:
         print(f"grasp: {problem}", file=sys.stderr)
