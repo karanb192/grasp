@@ -8,10 +8,6 @@ README = (ROOT / "README.md").read_text()
 SVG = "{http://www.w3.org/2000/svg}"
 
 
-def cells(row):
-    return [cell.strip() for cell in row.strip().strip("|").split("|")]
-
-
 def words(path):
     return [" ".join("".join(node.itertext()).split()) for node in ET.parse(path).getroot().iter(f"{SVG}text")]
 
@@ -28,8 +24,10 @@ class Readme(unittest.TestCase):
         self.assertEqual(len(expected), 9)
 
         section = README.split("## The model behind Grasp", 1)[1].split("\n## ", 1)[0]
-        shown = [tuple(cells(row)[1:]) for row in section.splitlines() if row.startswith("|")][2:]
+        shown = re.findall(r"<tr><td>(.+?)</td><td>(.+?)</td></tr>", section)
         self.assertEqual(shown, expected)
+        groups = re.findall(r'<tr><td colspan="2"><strong>(.+?)</strong></td></tr>', section)
+        self.assertEqual(groups, ["Know it", "Keep it", "Use it", "Share it", "Monitor it"])
 
     def test_every_image_in_the_readme_is_in_the_repo(self):
         paths = re.findall(r'(?:src|srcset)="([^"]+)"', README)
@@ -57,7 +55,7 @@ class Readme(unittest.TestCase):
         section = README.split("## The model behind Grasp", 1)[1].split("\n## ", 1)[0]
         for built in ("Builds Understanding", "Builds Application"):
             self.assertIn(built, said)
-            self.assertIn(f"| {built.split()[1]} |", section)
+            self.assertIn(f"<td>{built.split()[1]}</td>", section)
 
 
 if __name__ == "__main__":
