@@ -153,6 +153,9 @@ The same reasoning works even though the favourite changes.
 </details>
 </details>
 
+Want this for something you're learning? [Install Grasp](#install), then
+[try it on your own subject](#try-it-on-your-own-subject).
+
 ## How Grasp decides what to teach you
 
 A quiz can tell you which bet you lost. To decide what to teach you next,
@@ -316,12 +319,12 @@ Just read or watched something you want to hold on to? Ask Grasp to keep it.
 > Keep this article. I want to still know its main ideas next month.
 
 Grasp reads it, agrees a few ideas worth keeping with you and tells you the
-date of your first test. It asks nothing on the day. Easy recall right after
-reading feels like learning and isn't.
+date of your first test. It won't quiz you straight away. Easy recall right
+after reading feels like learning and isn't.
 
-Tell the tutor when you're done. It recaps what you did on your own,
-what took help and one thing to try next. Closing the chat before the
-reveal can lose answers still waiting for feedback.
+After a check or a lesson, tell the tutor when you're done. It recaps what
+you did on your own, what took help and one thing to try next. Closing the
+chat before the reveal can lose answers still waiting for feedback.
 
 Here are the figures behind a recap. This is the script's output for a
 hand-entered example. The learner made both bets on 3 December, got one

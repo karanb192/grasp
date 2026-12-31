@@ -51,6 +51,9 @@ class Readme(unittest.TestCase):
         self.assertTrue(targets)
         for target in targets:
             self.assertIn(target, anchors)
+        # A link that lands on some other real heading would pass the check above.
+        self.assertIn("[try the coin game](#which-would-you-bet-on)", README)
+        self.assertIn("[two bets](#which-would-you-bet-on)", README)
 
     def test_every_image_in_the_readme_is_in_the_repo(self):
         paths = re.findall(r'(?:src|srcset)="([^"]+)"', README)
