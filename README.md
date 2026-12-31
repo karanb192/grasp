@@ -2,13 +2,49 @@
 
 How do you tell when you've actually learned something?
 
-Grasp is a tutor for anything you want to learn. It asks you to make a
-prediction, uses your reasoning to decide what to teach and remembers where
-you got stuck. Come back days later to try a fresh problem.
+You can understand compound interest and still pick the more expensive loan.
+You can follow an explanation today and struggle to explain it to a friend
+next week.
+
+**Grasp is a tutor that finds out what you actually know and teaches what's
+missing.**
+
+Tell it what you want to be able to do. It asks you to make a prediction,
+uses your reasoning to decide what to teach and keeps track of what you did
+on your own and what took help. Come back days later to try a fresh problem.
 
 It runs inside an AI agent that reads skills, such as Claude Code or Codex.
-[Install Grasp](#install) or try this example here. The page won't save
-your answers.
+[Install Grasp](#install), or [try the coin game](#which-would-you-bet-on)
+on this page first.
+
+## Nine ways to tell what you know
+
+**Learning is a lasting change in what you understand or can do.**
+
+That change can show up in nine ways. Think of something you believe you
+know well, then ask yourself each question.
+
+<table>
+<tr><th>Quality</th><th>Ask yourself</th></tr>
+<tr><td colspan="2"><strong>Know it</strong></td></tr>
+<tr><td>Understanding</td><td>Do I get it?</td></tr>
+<tr><td>Connection</td><td>How does this relate to what I know?</td></tr>
+<tr><td colspan="2"><strong>Keep it</strong></td></tr>
+<tr><td>Retention</td><td>Will I still know it in six months?</td></tr>
+<tr><td>Recall</td><td>Can I bring it up on the spot?</td></tr>
+<tr><td colspan="2"><strong>Use it</strong></td></tr>
+<tr><td>Fluent performance</td><td>Can I do it cleanly, every time?</td></tr>
+<tr><td>Application</td><td>Can I use it on a problem I have not seen?</td></tr>
+<tr><td>Judgment</td><td>Can I spot what is wrong with this?</td></tr>
+<tr><td colspan="2"><strong>Share it</strong></td></tr>
+<tr><td>Articulation</td><td>Can I teach it?</td></tr>
+<tr><td colspan="2"><strong>Monitor it</strong></td></tr>
+<tr><td>Metacognition</td><td>Where are my gaps?</td></tr>
+</table>
+
+You rarely need all nine. What you want to be able to do decides which ones
+Grasp works on with you. If your goal is to compare two loans, explaining
+compound interest is progress and the comparison is still left to do.
 
 ## Which would you bet on?
 
@@ -117,33 +153,7 @@ The same reasoning works even though the favourite changes.
 </details>
 </details>
 
-## The model behind Grasp
-
-**Learning is a lasting change in what you understand or can do.**
-
-That change can show up in nine ways. Each one comes with a question you can
-ask about anything you think you know.
-
-<table>
-<tr><th>Quality</th><th>Ask yourself</th></tr>
-<tr><td colspan="2"><strong>Know it</strong></td></tr>
-<tr><td>Understanding</td><td>Do I get it?</td></tr>
-<tr><td>Connection</td><td>How does this relate to what I know?</td></tr>
-<tr><td colspan="2"><strong>Keep it</strong></td></tr>
-<tr><td>Retention</td><td>Will I still know it in six months?</td></tr>
-<tr><td>Recall</td><td>Can I bring it up on the spot?</td></tr>
-<tr><td colspan="2"><strong>Use it</strong></td></tr>
-<tr><td>Fluent performance</td><td>Can I do it cleanly, every time?</td></tr>
-<tr><td>Application</td><td>Can I use it on a problem I have not seen?</td></tr>
-<tr><td>Judgment</td><td>Can I spot what is wrong with this?</td></tr>
-<tr><td colspan="2"><strong>Share it</strong></td></tr>
-<tr><td>Articulation</td><td>Can I teach it?</td></tr>
-<tr><td colspan="2"><strong>Monitor it</strong></td></tr>
-<tr><td>Metacognition</td><td>Where are my gaps?</td></tr>
-</table>
-
-You rarely need all nine. What you want to be able to do decides which ones
-Grasp works on with you.
+## How Grasp decides what to teach you
 
 A quiz can tell you which bet you lost. To decide what to teach you next,
 Grasp considers three things.
@@ -171,7 +181,7 @@ for the strictest test of each quality and how Grasp chooses what to practise.
 
 ## Try the test you set out to pass
 
-Send a friend the [two bets](#grasp) with the answers folded away. Next
+Send a friend the [two bets](#which-would-you-bet-on) with the answers folded away. Next
 week, close this page and explain the second game. If they ask “But isn't every
 set of three flips equally likely?”, can you show them how that can be
 true and one player still has an advantage?
@@ -300,6 +310,14 @@ If you're starting from scratch, ask for a lesson instead.
 
 > Teach me why we have seasons. I want to explain it to a curious kid
 > without a diagram next month.
+
+Just read or watched something you want to hold on to? Ask Grasp to keep it.
+
+> Keep this article. I want to still know its main ideas next month.
+
+Grasp reads it, agrees a few ideas worth keeping with you and tells you the
+date of your first test. It asks nothing on the day. Easy recall right after
+reading feels like learning and isn't.
 
 Tell the tutor when you're done. It recaps what you did on your own,
 what took help and one thing to try next. Closing the chat before the

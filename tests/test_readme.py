@@ -23,7 +23,7 @@ class Readme(unittest.TestCase):
                 expected.append((match.group(1), match.group(2)))
         self.assertEqual(len(expected), 9)
 
-        section = README.split("## The model behind Grasp", 1)[1].split("\n## ", 1)[0]
+        section = README.split("## Nine ways to tell what you know", 1)[1].split("\n## ", 1)[0]
         shown = re.findall(r"<tr><td>(.+?)</td><td>(.+?)</td></tr>", section)
         self.assertEqual(shown, expected)
         grouped = {}
@@ -42,6 +42,15 @@ class Readme(unittest.TestCase):
                 "Monitor it": ["Metacognition"],
             },
         )
+
+    def test_every_link_inside_the_page_lands_on_a_heading(self):
+        anchors = set()
+        for heading in re.findall(r"^#+ (.+)$", README, flags=re.M):
+            anchors.add(re.sub(r"[^a-z0-9 -]", "", heading.lower()).replace(" ", "-"))
+        targets = re.findall(r"\]\(#([^)]+)\)", README)
+        self.assertTrue(targets)
+        for target in targets:
+            self.assertIn(target, anchors)
 
     def test_every_image_in_the_readme_is_in_the_repo(self):
         paths = re.findall(r'(?:src|srcset)="([^"]+)"', README)
@@ -75,7 +84,7 @@ class Readme(unittest.TestCase):
                 "“I can explain why.”", "A test passes on 80% of", "Builds Application",
             ],
         )
-        section = README.split("## The model behind Grasp", 1)[1].split("\n## ", 1)[0]
+        section = README.split("## Nine ways to tell what you know", 1)[1].split("\n## ", 1)[0]
         for word in paths:
             if word.startswith("“"):
                 self.assertIn(f"**{word}**", README)
