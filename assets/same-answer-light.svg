@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 760" width="640" height="760" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 808" width="640" height="808" role="img" aria-labelledby="title desc">
 <title id="title">Same answer. Different lessons.</title>
-<desc id="desc">A coin game. Keep flipping a fair coin and stop when the last three flips match HHH or THH. Which is more likely to appear first? Two people make the same bet and both pick the winner. The one who guessed is sent back to the flips, to build understanding. The one who can explain why gets a problem that looks different, to build application. Days later, each tries a fresh problem.</desc>
+<desc id="desc">A coin game. Keep flipping a fair coin and stop when the last three flips match HHH or THH. Which is more likely to appear first? Two people make the same bet and both pick the winner. The one who guessed is asked whether three heads in a row can still win once the first flip is tails, to build understanding. The one who can explain why gets the same race as a software test that passes on 80% of runs, to build application. Days later, each tries a fresh problem.</desc>
 <style>
 text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #1f2328; }
 .title { font-size: 30px; font-weight: 700; }
@@ -10,7 +10,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 
 .ask { font-size: 22px; font-weight: 700; }
 .later { font-size: 20px; font-weight: 600; }
 </style>
-<rect x="0.75" y="0.75" width="638.5" height="758.5" rx="14" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/>
+<rect x="0.75" y="0.75" width="638.5" height="806.5" rx="14" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/>
 <text x="320" y="42" class="title" text-anchor="middle">Same answer. Different lessons.</text>
 <rect x="16" y="64" width="608" height="188" rx="12" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
 <text x="320" y="96" class="body" text-anchor="middle">Keep flipping a fair coin.</text>
@@ -33,21 +33,23 @@ text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 
 <circle cx="164" cy="316" r="10" fill="#8250df"/><path d="M147 348 a17 17 0 0 1 34 0 z" fill="#8250df"/>
 <path d="M155 372 L164 362 L173 372" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><rect x="32" y="371" width="264" height="50" rx="12" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><path d="M156 372.5 L172 372.5" stroke="#f6f8fa" stroke-width="3"/><text x="164" y="403" class="said" text-anchor="middle">“I guessed.”</text>
 <path d="M164 430 V456 M158 450 L164 458 L170 450" fill="none" stroke="#59636e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="24" y="466" width="280" height="132" rx="10" fill="none" stroke="#d1d9e0" stroke-width="1.5"/><rect x="24" y="466" width="6" height="132" rx="3" fill="#8250df"/><text x="46" y="496" class="label" style="fill:#8250df;font-weight:600">Grasp asks next</text>
-<text x="46" y="526" class="body">Go back to the flips.</text>
-<text x="46" y="552" class="body">What came just before</text>
-<text x="46" y="578" class="body">the two heads?</text>
-<rect x="46" y="612" width="236" height="38" rx="19" fill="#f3ecfd"/><text x="164" y="637" class="label" text-anchor="middle"><tspan fill="#59636e">Builds </tspan><tspan fill="#8250df" font-weight="700">Understanding</tspan></text>
-<path d="M164 658 V682 M158 676 L164 684 L170 676" fill="none" stroke="#59636e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="466" width="280" height="180" rx="10" fill="none" stroke="#d1d9e0" stroke-width="1.5"/><rect x="24" y="466" width="6" height="180" rx="3" fill="#8250df"/><text x="46" y="496" class="label" style="fill:#8250df;font-weight:600">Grasp asks next</text>
+<text x="46" y="526" class="body">The first flip is tails.</text>
+<text x="46" y="552" class="body">Can three heads in a row</text>
+<text x="46" y="578" class="body">still win? Why?</text>
+<circle cx="60" cy="616" r="14" fill="#f7d874" stroke="#b8860b" stroke-width="2"/><circle cx="60" cy="616" r="8" fill="none" stroke="#b8860b" stroke-width="1.5" opacity="0.5"/><text x="60" y="621.8" text-anchor="middle" style="font-size:16px;font-weight:700;fill:#3d2f00">T</text><circle cx="96" cy="616" r="14" fill="none" stroke="#59636e" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="132" cy="616" r="14" fill="none" stroke="#59636e" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="168" cy="616" r="14" fill="none" stroke="#59636e" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="46" y="660" width="236" height="38" rx="19" fill="#f3ecfd"/><text x="164" y="685" class="label" text-anchor="middle"><tspan fill="#59636e">Builds </tspan><tspan fill="#8250df" font-weight="700">Understanding</tspan></text>
+<path d="M164 706 V730 M158 724 L164 732 L170 724" fill="none" stroke="#59636e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="476" cy="316" r="10" fill="#0969da"/><path d="M459 348 a17 17 0 0 1 34 0 z" fill="#0969da"/>
 <path d="M467 372 L476 362 L485 372" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><rect x="344" y="371" width="264" height="50" rx="12" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><path d="M468 372.5 L484 372.5" stroke="#f6f8fa" stroke-width="3"/><text x="476" y="403" class="said" text-anchor="middle">“I can explain why.”</text>
 <path d="M476 430 V456 M470 450 L476 458 L482 450" fill="none" stroke="#59636e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="336" y="466" width="280" height="132" rx="10" fill="none" stroke="#d1d9e0" stroke-width="1.5"/><rect x="336" y="466" width="6" height="132" rx="3" fill="#0969da"/><text x="358" y="496" class="label" style="fill:#0969da;font-weight:600">Grasp asks next</text>
-<text x="358" y="526" class="body">Try your argument on</text>
-<text x="358" y="552" class="body">a problem that looks</text>
-<text x="358" y="578" class="body">different.</text>
-<rect x="358" y="612" width="236" height="38" rx="19" fill="#e7f1fd"/><text x="476" y="637" class="label" text-anchor="middle"><tspan fill="#59636e">Builds </tspan><tspan fill="#0969da" font-weight="700">Application</tspan></text>
-<path d="M476 658 V682 M470 676 L476 684 L482 676" fill="none" stroke="#59636e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="16" y="692" width="608" height="52" rx="12" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
-<text x="320" y="725" class="later" text-anchor="middle">Days later, each tries a fresh problem.</text>
+<rect x="336" y="466" width="280" height="180" rx="10" fill="none" stroke="#d1d9e0" stroke-width="1.5"/><rect x="336" y="466" width="6" height="180" rx="3" fill="#0969da"/><text x="358" y="496" class="label" style="fill:#0969da;font-weight:600">Grasp asks next</text>
+<text x="358" y="526" class="body">A test passes on 80%</text>
+<text x="358" y="552" class="body">of runs. Which is more</text>
+<text x="358" y="578" class="body">likely to come first?</text>
+<rect x="358" y="602" width="28" height="28" rx="7" fill="#1a7f37"/><path d="M365 616.5 l4.5 4.5 l9 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="391" y="602" width="28" height="28" rx="7" fill="#1a7f37"/><path d="M398 616.5 l4.5 4.5 l9 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="424" y="602" width="28" height="28" rx="7" fill="#1a7f37"/><path d="M431 616.5 l4.5 4.5 l9 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="496" y="602" width="28" height="28" rx="7" fill="#cf222e"/><path d="M505 611 l10 10 M515 611 l-10 10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><rect x="529" y="602" width="28" height="28" rx="7" fill="#1a7f37"/><path d="M536 616.5 l4.5 4.5 l9 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="562" y="602" width="28" height="28" rx="7" fill="#1a7f37"/><path d="M569 616.5 l4.5 4.5 l9 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="474" y="622" class="label" text-anchor="middle">or</text>
+<rect x="358" y="660" width="236" height="38" rx="19" fill="#e7f1fd"/><text x="476" y="685" class="label" text-anchor="middle"><tspan fill="#59636e">Builds </tspan><tspan fill="#0969da" font-weight="700">Application</tspan></text>
+<path d="M476 706 V730 M470 724 L476 732 L482 724" fill="none" stroke="#59636e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="740" width="608" height="52" rx="12" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="320" y="773" class="later" text-anchor="middle">Days later, each tries a fresh problem.</text>
 </svg>

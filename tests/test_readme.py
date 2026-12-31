@@ -67,12 +67,12 @@ class Readme(unittest.TestCase):
 
     def test_the_diagram_says_what_the_page_says(self):
         said = words(ROOT / "assets/same-answer-light.svg")
-        paths = [word for word in said if word.startswith(("“", "Go back", "Try your", "Builds "))]
+        paths = [word for word in said if word.startswith(("“", "The first flip", "A test passes", "Builds "))]
         self.assertEqual(
             paths,
             [
-                "“I guessed.”", "Go back to the flips.", "Builds Understanding",
-                "“I can explain why.”", "Try your argument on", "Builds Application",
+                "“I guessed.”", "The first flip is tails.", "Builds Understanding",
+                "“I can explain why.”", "A test passes on 80%", "Builds Application",
             ],
         )
         section = README.split("## The model behind Grasp", 1)[1].split("\n## ", 1)[0]
@@ -81,23 +81,44 @@ class Readme(unittest.TestCase):
                 self.assertIn(f"**{word}**", README)
             elif word.startswith("Builds "):
                 self.assertIn(f"<td>{word.split()[1]}</td>", section)
+        # Both lessons in the picture are ones the page gives.
+        self.assertIn("the first flip came up tails", README)
+        self.assertIn("80% of runs", README)
 
-    def test_the_diagram_asks_the_question_and_keeps_the_answer_folded(self):
+    def test_the_diagram_states_the_game(self):
+        # The picture has to make sense to someone who sees it without the page.
+        alts = re.findall(r'alt="([^"]+)"', README)
+        self.assertEqual(len(alts), 1)
+        self.assertIn("stop when the last three flips match HHH or THH", alts[0])
+        self.assertIn("Which is more likely to appear first", README.split("<picture>", 1)[0])
+        for name in ("light", "dark"):
+            said = words(ROOT / f"assets/same-answer-{name}.svg")
+            for line in (
+                "Keep flipping a fair coin.",
+                "Stop when the last three flips match one of these.",
+                "Which is more likely to appear first?",
+            ):
+                self.assertIn(line, said)
+
+    def test_the_diagram_keeps_the_answer_folded(self):
         # The page hides which pattern wins until the reader opens a fold; an image shows at a glance.
-        # So the picture shows each pattern once, as the question, and its words name them only as a pair.
+        # So the picture shows each pattern once, as the question, plus the one tail a lesson starts
+        # from. Its words name the patterns only as a pair and carry none of the folded numbers.
+        folded = r"(?i)\b(7|8|seven|eight|51\.2|48\.8)\b"
         described = re.findall(r'alt="([^"]+)"', README)
         for name in ("light", "dark"):
             path = ROOT / f"assets/same-answer-{name}.svg"
             said = words(path)
-            self.assertEqual([word for word in said if word in ("H", "T")], list("HHHTHH"))
+            self.assertEqual([word for word in said if word in ("H", "T")], list("HHHTHH") + ["T"])
             self.assertEqual(said.count("?"), 3)
             for word in said:
                 self.assertNotRegex(word, r"\b[HT]{2,}\b")
+                self.assertNotRegex(word, folded)
             root = ET.parse(path).getroot()
             described += [root.find(f"{SVG}title").text, root.find(f"{SVG}desc").text]
         for text in described:
             self.assertNotRegex(text.replace("HHH or THH", "", 1), r"\b[HT]{2,}\b")
-            self.assertNotRegex(text, r"\d")
+            self.assertNotRegex(text, folded)
 
 
 if __name__ == "__main__":

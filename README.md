@@ -90,7 +90,7 @@ Would you give them the same lesson?
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/same-answer-dark.svg">
-  <img src="assets/same-answer-light.svg" width="640" alt="Same answer, different lessons. A coin game. Keep flipping a fair coin and stop when the last three flips match HHH or THH. Which is more likely to appear first? Two people make the same bet and both pick the winner. The one who guessed is sent back to the flips, to build understanding. The one who can explain why gets a problem that looks different, to build application. Days later, each tries a fresh problem.">
+  <img src="assets/same-answer-light.svg" width="640" alt="Same answer, different lessons. A coin game. Keep flipping a fair coin and stop when the last three flips match HHH or THH. Which is more likely to appear first? Two people make the same bet and both pick the winner. The one who guessed is asked whether three heads in a row can still win once the first flip is tails, to build understanding. The one who can explain why gets the same race as a software test that passes on 80% of runs, to build application. Days later, each tries a fresh problem.">
 </picture>
 
 Take either path yourself.
