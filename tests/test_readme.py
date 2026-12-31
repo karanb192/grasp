@@ -72,7 +72,7 @@ class Readme(unittest.TestCase):
             paths,
             [
                 "“I guessed.”", "The first flip is tails.", "Builds Understanding",
-                "“I can explain why.”", "A test passes on 80%", "Builds Application",
+                "“I can explain why.”", "A test passes on 80% of", "Builds Application",
             ],
         )
         section = README.split("## The model behind Grasp", 1)[1].split("\n## ", 1)[0]
@@ -81,9 +81,20 @@ class Readme(unittest.TestCase):
                 self.assertIn(f"**{word}**", README)
             elif word.startswith("Builds "):
                 self.assertIn(f"<td>{word.split()[1]}</td>", section)
-        # Both lessons in the picture are ones the page gives.
+        # Both lessons in the picture are ones the page gives, and each is a whole question.
         self.assertIn("the first flip came up tails", README)
-        self.assertIn("80% of runs", README)
+        self.assertIn("passes independently on 80% of runs", README)
+        for name in ("light", "dark"):
+            spoken = " ".join(words(ROOT / f"assets/same-answer-{name}.svg"))
+            self.assertIn(
+                "The first flip is tails. Can three heads in a row still appear first? Why, or why not?", spoken
+            )
+            self.assertIn(
+                "A test passes on 80% of runs, independently. Which is more likely to come first?", spoken
+            )
+        alt = re.search(r'alt="([^"]+)"', README).group(1)
+        self.assertIn("passes independently on 80% of runs", alt)
+        self.assertIn("three passes in a row or a failure followed by two passes", alt)
 
     def test_the_diagram_states_the_game(self):
         # The picture has to make sense to someone who sees it without the page.
