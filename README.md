@@ -2,13 +2,56 @@
 
 How do you tell when you've actually learned something?
 
-Grasp is a tutor for anything you want to learn. It asks you to make a
-prediction, uses your reasoning to decide what to teach and remembers where
-you got stuck. Come back days later to try a fresh problem.
+You can understand compound interest and still pick the more expensive loan.
+You can follow an explanation today and struggle to explain it to a friend
+next week.
+
+**Grasp is a tutor that finds out what you actually know and teaches what's
+missing.**
+
+Tell it what you want to be able to do. It asks you to make a prediction,
+uses your reasoning to decide what to teach and keeps track of what you did
+on your own and what took help. Come back days later to try a fresh problem.
 
 It runs inside an AI agent that reads skills, such as Claude Code or Codex.
-[Install Grasp](#install) or try this example here. The page won't save
-your answers.
+[Install Grasp](#install), or [try the coin game](#which-would-you-bet-on)
+on this page first.
+
+## Nine ways to tell what you know
+
+**Learning is a lasting change in what you understand or can do.**
+
+That change can show up in nine ways. Think of something you believe you
+know well, then ask yourself each question.
+
+<table>
+<thead>
+<tr><th></th><th>Quality</th><th>Ask yourself</th></tr>
+</thead>
+<tbody>
+<tr><th rowspan="2" scope="rowgroup">Know it</th><td>Understanding</td><td>Do I get it?</td></tr>
+<tr><td>Connection</td><td>How does this relate to what I know?</td></tr>
+</tbody>
+<tbody>
+<tr><th rowspan="2" scope="rowgroup">Keep it</th><td>Retention</td><td>Will I still know it in six months?</td></tr>
+<tr><td>Recall</td><td>Can I bring it up on the spot?</td></tr>
+</tbody>
+<tbody>
+<tr><th rowspan="3" scope="rowgroup">Use it</th><td>Fluent performance</td><td>Can I do it cleanly, every time?</td></tr>
+<tr><td>Application</td><td>Can I use it on a problem I have not seen?</td></tr>
+<tr><td>Judgment</td><td>Can I spot what is wrong with this?</td></tr>
+</tbody>
+<tbody>
+<tr><th rowspan="1" scope="rowgroup">Share it</th><td>Articulation</td><td>Can I teach it?</td></tr>
+</tbody>
+<tbody>
+<tr><th rowspan="1" scope="rowgroup">Monitor it</th><td>Metacognition</td><td>Where are my gaps?</td></tr>
+</tbody>
+</table>
+
+You rarely need all nine. What you want to be able to do decides which ones
+Grasp works on with you. If your goal is to compare two loans, explaining
+compound interest is progress and the comparison is still left to do.
 
 ## Which would you bet on?
 
@@ -88,6 +131,13 @@ completes `TH`. So `HH` wins one time in four.
 Now imagine two people who both picked the winner. They made the same bet.
 Would you give them the same lesson?
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/same-answer-dark.svg">
+  <img src="assets/same-answer-light.svg" width="560" alt="Same answer, different lessons. A coin game. Keep flipping a fair coin and stop when the last three flips match HHH or THH. Which is more likely to appear first? Two people make the same bet and both pick the winner. The one who guessed is asked whether three heads in a row can still appear first once the first flip is tails. That builds understanding. The one who can explain why is asked about a test that passes independently on 80% of runs, and whether three passes in a row or a failure followed by two passes is more likely to come first. That builds application. Days later, each tries a fresh problem.">
+</picture>
+
+Take either path yourself.
+
 - **“I guessed.”** Return to Game 2 and the flips `H T H T H H H`. Where did
   that race end? What came just before the two heads that ended it?
 - **“I can explain why.”** Try your argument on a problem that looks different.
@@ -110,9 +160,10 @@ The same reasoning works even though the favourite changes.
 </details>
 </details>
 
-## The model behind Grasp
+Want this for something you're learning? [Install Grasp](#install), then
+[try it on your own subject](#try-it-on-your-own-subject).
 
-**Learning is a lasting change in what you understand or can do.**
+## How Grasp decides what to teach you
 
 A quiz can tell you which bet you lost. To decide what to teach you next,
 Grasp considers three things.
@@ -136,11 +187,11 @@ If it has only its own judgment to go on, the grade stays provisional.
 You can challenge it.
 
 [Read the short version of the learning model](skills/grasp/references/model.md)
-for the nine qualities of learning and how Grasp chooses what to practise.
+for the strictest test of each quality and how Grasp chooses what to practise.
 
 ## Try the test you set out to pass
 
-Send a friend the [two bets](#grasp) with the answers folded away. Next
+Send a friend the [two bets](#which-would-you-bet-on) with the answers folded away. Next
 week, close this page and explain the second game. If they ask “But isn't every
 set of three flips equally likely?”, can you show them how that can be
 true and one player still has an advantage?
@@ -270,9 +321,17 @@ If you're starting from scratch, ask for a lesson instead.
 > Teach me why we have seasons. I want to explain it to a curious kid
 > without a diagram next month.
 
-Tell the tutor when you're done. It recaps what you did on your own,
-what took help and one thing to try next. Closing the chat before the
-reveal can lose answers still waiting for feedback.
+Just read or watched something you want to hold on to? Ask Grasp to keep it.
+
+> Keep this article. I want to still know its main ideas next month.
+
+Grasp reads it, agrees a few ideas worth keeping with you and tells you the
+date of your first test. It won't quiz you straight away. Easy recall right
+after reading feels like learning and isn't.
+
+After a check or a lesson, tell the tutor when you're done. It recaps what
+you did on your own, what took help and one thing to try next. Closing the
+chat before the reveal can lose answers still waiting for feedback.
 
 Here are the figures behind a recap. This is the script's output for a
 hand-entered example. The learner made both bets on 3 December, got one
