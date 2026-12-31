@@ -67,24 +67,37 @@ class Readme(unittest.TestCase):
 
     def test_the_diagram_says_what_the_page_says(self):
         said = words(ROOT / "assets/same-answer-light.svg")
-        paths = [word for word in said if word.startswith(("“", "Builds "))]
+        paths = [word for word in said if word.startswith(("“", "Go back", "Try your", "Builds "))]
         self.assertEqual(
             paths,
-            ["“I guessed.”", "Builds Understanding", "“I can explain why.”", "Builds Application"],
+            [
+                "“I guessed.”", "Go back to the flips.", "Builds Understanding",
+                "“I can explain why.”", "Try your argument on", "Builds Application",
+            ],
         )
         section = README.split("## The model behind Grasp", 1)[1].split("\n## ", 1)[0]
         for word in paths:
             if word.startswith("“"):
                 self.assertIn(f"**{word}**", README)
-            else:
+            elif word.startswith("Builds "):
                 self.assertIn(f"<td>{word.split()[1]}</td>", section)
 
-    def test_the_diagram_keeps_the_answer_folded(self):
+    def test_the_diagram_asks_the_question_and_keeps_the_answer_folded(self):
         # The page hides which pattern wins until the reader opens a fold; an image shows at a glance.
-        shown = [(ROOT / path).read_text() for path in ("assets/same-answer-light.svg", "assets/same-answer-dark.svg")]
-        shown += re.findall(r'alt="([^"]+)"', README)
-        for text in shown:
-            self.assertNotRegex(text, r"[HT]{2,}")
+        # So the picture shows each pattern once, as the question, and its words name them only as a pair.
+        described = re.findall(r'alt="([^"]+)"', README)
+        for name in ("light", "dark"):
+            path = ROOT / f"assets/same-answer-{name}.svg"
+            said = words(path)
+            self.assertEqual([word for word in said if word in ("H", "T")], list("HHHTHH"))
+            self.assertEqual(said.count("?"), 3)
+            for word in said:
+                self.assertNotRegex(word, r"\b[HT]{2,}\b")
+            root = ET.parse(path).getroot()
+            described += [root.find(f"{SVG}title").text, root.find(f"{SVG}desc").text]
+        for text in described:
+            self.assertNotRegex(text.replace("HHH or THH", "", 1), r"\b[HT]{2,}\b")
+            self.assertNotRegex(text, r"\d")
 
 
 if __name__ == "__main__":
