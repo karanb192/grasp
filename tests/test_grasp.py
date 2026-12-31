@@ -59,6 +59,108 @@ class Base(unittest.TestCase):
         return Path(self.home.name) / "subjects" / subject / "items.jsonl"
 
 
+class ExportTest(Base):
+    def setUp(self):
+        super().setUp()
+        output = tempfile.TemporaryDirectory()
+        self.addCleanup(output.cleanup)
+        self.deck = Path(output.name) / "review.html"
+
+    def export(self, *scope, ok=True):
+        return self.run_cli("export", *scope, "--output", str(self.deck), ok=ok)
+
+    def saved_files(self):
+        root = Path(self.home.name)
+        return {path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()}
+
+    def test_unfinished_session_uses_first_attempt_order_and_only_saved_keys(self):
+        sid = self.session("learn")
+        self.add(item("fees", "judgment", question="First saved?"),
+                 item("growth", "application", question="First asked?"),
+                 item("rates", "understanding", question="Never asked?"))
+        self.record(sid, 2, "missed", "yes", "--note", "private note")
+        self.record(sid, 1, "got")
+        self.record(sid, 2, "got")
+        before = self.saved_files()
+        self.export("--session", sid)
+        original = self.deck.read_bytes()
+        page = original.decode("utf-8")
+        self.assertLess(page.index("First asked?"), page.index("First saved?"))
+        self.assertEqual(page.count("First asked?"), 1)
+        self.assertEqual(page.count("1,210"), 2)
+        for private in ("Never asked?", "private note", "worked out by the script", sid, self.home.name):
+            self.assertNotIn(private, page)
+        self.day = "2027-01-01"
+        self.deck = self.deck.with_name("another.html")
+        self.export("--session", sid)
+        self.assertEqual(self.deck.read_bytes(), original)
+        self.assertEqual(self.saved_files(), before)
+
+    def test_subject_and_all_include_saved_items_without_attempts(self):
+        self.add(item("rates", "recall", question="Interest?"), met=True)
+        self.add(item("gears", "recall", question="Gear ratio?"), subject="Bikes")
+        self.export("--subject", "Compound Interest")
+        page = self.deck.read_text(encoding="utf-8")
+        self.assertIn("Interest?", page)
+        self.assertNotIn("Gear ratio?", page)
+        self.deck = self.deck.with_name("all.html")
+        self.export("--all")
+        page = self.deck.read_text(encoding="utf-8")
+        self.assertIn("Gear ratio?", page)
+        self.assertIn("Interest?", page)
+
+    def test_offline_deck_reveals_literal_text_then_links_to_next_question(self):
+        self.add(item("one", "recall", question="π < 4 & 5?", answer="{value} </div><script>"),
+                 item("two", "recall", question="Second?"))
+        self.export("--all")
+        page = self.deck.read_text(encoding="utf-8")
+        self.assertIn("π &lt; 4 &amp; 5?", page)
+        self.assertIn("1,210 &lt;/div&gt;&lt;script&gt;", page)
+        self.assertIn('href="#answer-1">Reveal answer', page)
+        self.assertIn('id="answer-1"', page)
+        self.assertIn('href="#card-2">Next card', page)
+        self.assertIn('href="#card-1">Start again', page)
+        self.assertNotRegex(page, r"<script|https?://|src=")
+
+    def test_no_cards_explains_what_to_save_without_creating_a_record_or_deck(self):
+        empty = self.export("--all", ok=False)
+        self.assertNotEqual(empty.returncode, 0)
+        self.assertIn("question and answer", empty.stderr)
+        self.assertEqual(list(Path(self.home.name).iterdir()), [])
+        Path(self.home.name).rmdir()
+        self.assertIn("question and answer", self.export("--all", ok=False).stderr)
+        self.assertFalse(Path(self.home.name).exists())
+        sid = self.session("learn")
+        self.add(item("growth", "judgment"))
+        before = self.saved_files()
+        self.assertIn("attempt", self.export("--session", sid, ok=False).stderr)
+        self.assertIn("question and answer", self.export("--subject", "missing", ok=False).stderr)
+        self.assertEqual(self.saved_files(), before)
+        self.assertFalse(self.deck.exists())
+
+    def test_export_never_overwrites_a_file_or_writes_inside_the_record(self):
+        self.add(item("fees", "judgment"))
+        self.deck.write_text("mine")
+        self.assertIn("already exists", self.export("--all", ok=False).stderr)
+        self.assertEqual(self.deck.read_text(), "mine")
+        self.deck = Path(self.home.name) / "review.html"
+        self.assertIn("outside", self.export("--all", ok=False).stderr)
+        self.assertFalse(self.deck.exists())
+
+    def test_export_skips_incomplete_pairs_and_never_follows_linked_items(self):
+        self.add(item("fees", "judgment", question="Missing key?"))
+        row = json.loads(self.items_file().read_text())
+        row["answer"] = "   "
+        self.items_file().write_text("null\n" + json.dumps(row) + "\n")
+        external = self.deck.with_name("external.jsonl")
+        external.write_text(json.dumps(dict(row, answer="private", id="other-1", subject="other")))
+        linked = self.items_file("other")
+        linked.parent.mkdir()
+        linked.symlink_to(external)
+        self.assertIn("question and answer", self.export("--all", ok=False).stderr)
+        self.assertFalse(self.deck.exists())
+
+
 class GraspTest(Base):
     def test_reason_keeps_stated_confidence_unless_the_learner_updates_it(self):
         self.add(item("growth", "judgment"))

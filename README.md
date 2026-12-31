@@ -152,8 +152,8 @@ that reads skills, can run Python 3.9 or newer on macOS or Linux and keeps
 files between chats. So far it has been tried in Claude Code and Codex,
 which install it as a plugin.
 
-The script uses only Python's standard library. It makes no network calls
-and writes only inside your record folder.
+The script uses only Python's standard library. It makes no network calls.
+It writes inside your record folder except when you ask it to export a deck.
 
 If you already linked a clone of Grasp for an agent, remove that link first
 so the skill isn't listed twice.
@@ -373,6 +373,30 @@ compound interest                       check · 3 Dec 2026
 ```
 
 </details>
+
+## Take flashcards with you
+
+You can close the chat and export a deck even halfway through a lesson.
+On the computer with your record, run one of these commands from the Grasp
+repository. Use the same `GRASP_HOME` if you set one.
+
+```sh
+python3 skills/grasp/scripts/grasp.py export --subject "compound interest" --output interest.html
+python3 skills/grasp/scripts/grasp.py export --session SESSION_ID --output lesson.html
+python3 skills/grasp/scripts/grasp.py export --all --output everything.html
+```
+
+Replace `SESSION_ID` with the `session` value from the lesson's entry in
+`log.jsonl` in [your record](#your-record). A session deck lists items in
+order of first attempt, without repeats. Subject and full decks also include
+questions you saved without attempting them. Choose a new `.html` filename
+outside the record folder.
+
+Copy just that file to your phone or laptop and open it in a browser offline.
+Try to recall the answer, then tap **Reveal answer** and **Next card**.
+**Start again** returns to the first question. The file contains the saved
+questions and answer keys, so keep it private. Review needs no tutor, Python
+or Grasp and leaves your scores and review dates unchanged.
 
 ## Your record
 
