@@ -26,8 +26,22 @@ class Readme(unittest.TestCase):
         section = README.split("## The model behind Grasp", 1)[1].split("\n## ", 1)[0]
         shown = re.findall(r"<tr><td>(.+?)</td><td>(.+?)</td></tr>", section)
         self.assertEqual(shown, expected)
-        groups = re.findall(r'<tr><td colspan="2"><strong>(.+?)</strong></td></tr>', section)
-        self.assertEqual(groups, ["Know it", "Keep it", "Use it", "Share it", "Monitor it"])
+        grouped = {}
+        for group, quality in re.findall(r'colspan="2"><strong>(.+?)</strong>|<tr><td>(.+?)</td><td>', section):
+            if group:
+                grouped[group] = []
+            else:
+                grouped[list(grouped)[-1]].append(quality)
+        self.assertEqual(
+            grouped,
+            {
+                "Know it": ["Understanding", "Connection"],
+                "Keep it": ["Retention", "Recall"],
+                "Use it": ["Fluent performance", "Application", "Judgment"],
+                "Share it": ["Articulation"],
+                "Monitor it": ["Metacognition"],
+            },
+        )
 
     def test_every_image_in_the_readme_is_in_the_repo(self):
         paths = re.findall(r'(?:src|srcset)="([^"]+)"', README)
@@ -44,18 +58,33 @@ class Readme(unittest.TestCase):
             text = path.read_text()
             self.assertNotIn("<script", text)
             self.assertNotRegex(text, r'href="|url\(')
-            desc = ET.parse(path).getroot().find(f"{SVG}desc")
-            self.assertIsNotNone(desc)
+            root = ET.parse(path).getroot()
+            self.assertIsNotNone(root.find(f"{SVG}desc"))
+            # A page can show the image for the other theme, so each file brings its own background.
+            card = root.find(f"{SVG}rect")
+            self.assertEqual((card.get("x"), card.get("y")), ("0.75", "0.75"))
+            self.assertRegex(card.get("fill"), r"^#[0-9a-f]{6}$")
 
     def test_the_diagram_says_what_the_page_says(self):
         said = words(ROOT / "assets/same-answer-light.svg")
-        for quote in ("“I guessed.”", "“I can explain why.”"):
-            self.assertIn(quote, said)
-            self.assertIn(f"**{quote}**", README)
+        paths = [word for word in said if word.startswith(("“", "Builds "))]
+        self.assertEqual(
+            paths,
+            ["“I guessed.”", "Builds Understanding", "“I can explain why.”", "Builds Application"],
+        )
         section = README.split("## The model behind Grasp", 1)[1].split("\n## ", 1)[0]
-        for built in ("Builds Understanding", "Builds Application"):
-            self.assertIn(built, said)
-            self.assertIn(f"<td>{built.split()[1]}</td>", section)
+        for word in paths:
+            if word.startswith("“"):
+                self.assertIn(f"**{word}**", README)
+            else:
+                self.assertIn(f"<td>{word.split()[1]}</td>", section)
+
+    def test_the_diagram_keeps_the_answer_folded(self):
+        # The page hides which pattern wins until the reader opens a fold; an image shows at a glance.
+        shown = [(ROOT / path).read_text() for path in ("assets/same-answer-light.svg", "assets/same-answer-dark.svg")]
+        shown += re.findall(r'alt="([^"]+)"', README)
+        for text in shown:
+            self.assertNotRegex(text, r"[HT]{2,}")
 
 
 if __name__ == "__main__":
